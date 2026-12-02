@@ -1,24 +1,36 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-noto-sans-kr), "Noto Sans KR", ui-sans-serif,
-    system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+:root {
+  --pn-primary: #172bdb;
+  --pn-primary-dark: #0f1fa8;
+  --pn-accent: #ff625b;
+  --pn-bg: #ffffff;
+  --pn-sub-bg: #f3f5ff;
+  --pn-text: #11152f;
+  --pn-text-muted: #4b5274;
+  --pn-border: #dce1f0;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: var(--pn-bg);
+    color: var(--pn-text);
   }
 
   body {
-    background-color: #fafaf9;
-    color: #1c1917;
-    font-feature-settings: "ss01", "cv01";
+    background-color: var(--pn-bg);
+    color: var(--pn-text);
+    font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo",
+      "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
-}
 
-.prose-blog strong {
-  font-weight: 700;
-  color: #1c1917;
+  /* 픽클노트 디자인 원칙: 모든 요소 직각 통일 (border-radius: 0) */
+  *,
+  *::before,
+  *::after {
+    border-radius: 0 !important;
+  }
 }

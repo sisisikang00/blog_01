@@ -16,7 +16,7 @@ export function PostContent({ content }: { content: string }) {
           const src = imageMatch[2].trim();
           return (
             <figure key={idx} className="my-6 space-y-2">
-              <div className="overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50">
+              <div className="overflow-hidden border border-[#DCE1F0] bg-[#F3F5FF]">
                 <Image
                   src={src}
                   alt={alt}
@@ -26,7 +26,7 @@ export function PostContent({ content }: { content: string }) {
                   className="h-auto w-full object-cover"
                 />
               </div>
-              <figcaption className="text-center text-xs text-neutral-500">
+              <figcaption className="text-center text-xs text-[#4B5274]">
                 {alt}
               </figcaption>
             </figure>
@@ -34,7 +34,7 @@ export function PostContent({ content }: { content: string }) {
         }
         if (trimmed.startsWith("### ")) {
           return (
-            <h3 key={idx} className="pt-3 text-lg font-bold text-neutral-900">
+            <h3 key={idx} className="pt-3 text-lg font-bold text-[#11152F]">
               {trimmed.replace(/^###\s+/, "")}
             </h3>
           );
@@ -43,7 +43,7 @@ export function PostContent({ content }: { content: string }) {
           return (
             <h2
               key={idx}
-              className="border-b border-neutral-200 pb-2 pt-5 text-xl font-bold text-neutral-900"
+              className="border-b border-[#DCE1F0] pb-2 pt-5 text-xl font-extrabold text-[#11152F]"
             >
               {trimmed.replace(/^#{1,2}\s+/, "")}
             </h2>

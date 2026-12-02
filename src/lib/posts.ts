@@ -78,3 +78,43 @@ export async function getRedirectSlug(oldSlug: string): Promise<string | null> {
   if (error || !data) return null;
   return data.new_slug as string;
 }
+
+/**
+ * 인기글 조회 (추후 views 컬럼 확장 전까지는 최신 공개글 상위 N건 연동)
+ */
+export async function getPopularPosts(limit: number = 3): Promise<Post[]> {
+  const supabase = getPublicSupabase();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("posts")
+    .select("*")
+    .eq("published", true)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error || !data) return [];
+  return data as Post[];
+}
+
+/**
+ * 검색어 기준 공개 게시글 검색 (제목·요약·본문·카테고리)
+ */
+export async function searchPublishedPosts(query: string): Promise<Post[]> {
+  const posts = await getPublishedPosts();
+  const trimmed = query.trim().toLowerCase();
+  if (!trimmed) return posts;
+
+  return posts.filter((post) => {
+    const haystack = [
+      post.title,
+      post.excerpt,
+      post.content,
+      post.category,
+      ...(post.tags || []),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(trimmed);
+  });
+}

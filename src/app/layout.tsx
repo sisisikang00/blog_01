@@ -1,24 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteHeader } from "@/components/SiteHeader";
 import { CATEGORIES } from "@/lib/categories";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://picklenote.vercel.app";
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://picklenote.vercel.app";
 const siteName = "픽클노트";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: `${siteName} | IT·AI 툴·소프트웨어 문제 해결 가이드`,
+    default: `${siteName} (PickleNote) | 한 번에 찾고, 바로 해결하는 IT 메모`,
     template: `%s | ${siteName}`,
   },
   description:
-    "AI 툴 활용법, 윈도우·PC 오류 해결, 소프트웨어 실무 생산성 가이드를 알기 쉽게 정리하는 픽클노트입니다.",
+    "AI 툴 활용법, 윈도우·PC 오류 해결, 소프트웨어 실무 생산성 꿀팁을 픽클노트(PickleNote)에서 간단하게 확인하세요.",
+  alternates: {
+    canonical: "/",
+    types: {
+      "application/rss+xml": `${siteUrl}/rss.xml`,
+    },
+  },
   openGraph: {
     type: "website",
     locale: "ko_KR",
     url: siteUrl,
     siteName,
+    title: `${siteName} (PickleNote) | PICK + CLICK`,
+    description:
+      "AI 툴 · PC 문제 · 생산성 꿀팁까지 픽클노트에서 간단하게 해결하세요.",
   },
   twitter: {
     card: "summary_large_image",
@@ -38,34 +49,50 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body className="min-h-screen bg-white text-neutral-900 antialiased">
-        <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-4">
-            <Link href="/" className="text-xl font-extrabold tracking-tight text-neutral-900">
-              {siteName}
-            </Link>
-            <nav className="flex flex-wrap items-center gap-4 text-sm font-medium text-neutral-600">
+      <body className="flex min-h-screen flex-col bg-white text-[#11152F] antialiased">
+        <SiteHeader />
+
+        <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {children}
+        </main>
+
+        <footer className="mt-14 border-t border-[#DCE1F0] bg-[#F3F5FF]">
+          <div className="mx-auto flex max-w-[1320px] flex-col justify-between gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+            <div>
+              <p className="text-base font-black italic tracking-tight">
+                <span className="text-[#172BDB]">Pickle</span>
+                <span className="text-[#FF625B]">Note</span>
+                <span className="ml-2 text-xs font-bold not-italic tracking-widest text-[#4B5274]">
+                  PICK + CLICK
+                </span>
+              </p>
+              <p className="mt-1 text-xs text-[#4B5274]">
+                © {new Date().getFullYear()} PickleNote ({siteName}). IT·AI 툴·PC
+                오류해결·생산성 실용 노트
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#4B5274]">
               {CATEGORIES.map((cat) => (
                 <Link
                   key={cat.slug}
                   href={`/category/${cat.slug}`}
-                  className="hover:text-neutral-900"
+                  className="hover:text-[#172BDB]"
                 >
                   {cat.name}
                 </Link>
               ))}
-              <Link
-                href="/admin"
-                className="rounded-md bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700 hover:bg-neutral-200"
-              >
-                글쓰기
+              <Link href="/search" className="hover:text-[#172BDB]">
+                검색
               </Link>
-            </nav>
+              <a href="/rss.xml" className="hover:text-[#172BDB]">
+                RSS
+              </a>
+              <a href="/sitemap.xml" className="hover:text-[#172BDB]">
+                Sitemap
+              </a>
+            </div>
           </div>
-        </header>
-        <main className="mx-auto max-w-4xl px-4 py-8">{children}</main>
-        <footer className="mt-16 border-t border-neutral-200 py-8 text-center text-xs text-neutral-500">
-          © {new Date().getFullYear()} {siteName}. IT·AI 툴·소프트웨어 가이드 블로그
         </footer>
       </body>
     </html>
