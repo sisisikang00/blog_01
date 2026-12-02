@@ -233,6 +233,7 @@ async function generateArticleWithExaone(
 
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
+    signal: AbortSignal.timeout(5 * 60 * 1000), // 최대 5분 대기
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
