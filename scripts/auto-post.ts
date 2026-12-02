@@ -512,7 +512,15 @@ async function main() {
   );
 
   // 2. Supabase 클라이언트 준비 (서비스 롤 키 우선, 없으면 anon 키 폴백)
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const rawSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  let supabaseUrl = rawSupabaseUrl;
+  if (rawSupabaseUrl) {
+    try {
+      supabaseUrl = new URL(rawSupabaseUrl).origin;
+    } catch {
+      supabaseUrl = rawSupabaseUrl;
+    }
+  }
   const supabaseKey =
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
