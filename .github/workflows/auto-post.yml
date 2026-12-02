@@ -1,0 +1,50 @@
+name: PickNote Auto Post
+
+on:
+  schedule:
+    # 8시간 간격 (UTC 07:00 = KST 16:00, UTC 15:00 = KST 00:00, UTC 23:00 = KST 08:00)
+    - cron: "0 7,15,23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-save-post:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate SEO post and save draft to Supabase
+        env:
+          EXAONE_API_KEY: ${{ secrets.EXAONE_API_KEY }}
+          EXAONE_BASE_URL: ${{ secrets.EXAONE_BASE_URL }}
+          EXAONE_MODEL: ${{ secrets.EXAONE_MODEL }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: npx --yes tsx scripts/auto-post.ts
+
+      - name: Commit and push updated data/keywords.json
+        run: |
+          if git diff --quiet data/keywords.json; then
+            echo "data/keywords.json 변경 사항 없음"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/keywords.json
+          git commit -m "chore(auto-post): mark processed keyword as done"
+          git push

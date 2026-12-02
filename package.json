@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "auto-post": "npx --yes tsx scripts/auto-post.ts",
+    "auto-post:dry": "npx --yes tsx scripts/auto-post.ts --dry-run"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
