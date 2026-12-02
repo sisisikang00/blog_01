@@ -9,7 +9,18 @@ interface KeywordEntry {
   status: "pending" | "done";
 }
 
-type ImagePlacement = "thumbnail" | "after_h2_1" | "after_h2_2";
+type ImagePlacement =
+  | "before_h2_1"
+  | "before_h2_2"
+  | "before_h2_3"
+  | "before_h2_4";
+
+const REQUIRED_PLACEMENTS: ImagePlacement[] = [
+  "before_h2_1",
+  "before_h2_2",
+  "before_h2_3",
+  "before_h2_4",
+];
 
 interface ImagePlanItem {
   placement: ImagePlacement;
@@ -53,11 +64,16 @@ const CATEGORY_SLUG_MAP: Record<string, string> = {
   "software-tips": "software-tips",
 };
 
-const CATEGORY_FALLBACK_QUERY: Record<string, string> = {
-  "ai-tools": "artificial intelligence laptop",
-  "pc-troubleshoot": "computer monitor desk",
-  "software-tips": "office workspace keyboard",
-};
+const GENERAL_IT_FALLBACK_QUERIES = [
+  "laptop workspace desk",
+  "computer monitor office",
+  "keyboard software screen",
+  "modern office desk technology",
+  "coding laptop desk",
+  "digital workflow computer",
+  "minimal desk monitor",
+  "notebook laptop work",
+];
 
 /**
  * 외부 라이브러리 없이 .env / .env.local 파일을 읽어 process.env에 주입합니다.
@@ -107,22 +123,80 @@ function mapCategoryToSlug(categoryName: string): string {
   return CATEGORY_SLUG_MAP[categoryName.trim()] || "ai-tools";
 }
 
+const REFERENCE_STYLE_SAMPLE = `
+[문체·구조 참고용 예시글 — 내용 복제 금지, 형식·문단 호흡·Q&A 스타일만 참고]
+# ChatGPT 프로젝트로 업무 프롬프트 폴더 정리하는 방법
+
+ChatGPT 대화가 쌓이면서 비슷한 프롬프트를 매번 다시 적고 있다면 프로젝트 기능을 활용하는 편이 훨씬 수월합니다. 프로젝트는 채팅과 지침, 참고 파일을 한곳에 묶어 두는 공간으로, 프롬프트를 전용 폴더처럼 관리하는 기반이 됩니다.
+
+다만 프롬프트만 따로 저장하는 보관함 기능은 없으므로, 프로젝트 지침과 대화 제목 규칙을 함께 정해 두어야 제대로 작동합니다.
+
+## 1. 업무 단위로 프로젝트 구조 잡기
+
+프로젝트는 같은 업무 맥락과 반복 주기를 가진 작업을 묶을 때 가장 쓰기 좋습니다. 주간 보고서 작성이나 고객 문의 분류처럼 입력과 결과물 형태가 비슷한 일끼리 하나의 프로젝트로 모으는 방식입니다.
+
+반대로 자료 조사와 최종 보고서 작성처럼 작업 성격이 다르면 프로젝트를 따로 나누는 편이 헷갈리지 않습니다. 이름은 나중에 찾기 쉽도록 \`업무명_대상_주기\`처럼 통일해 두면 관리가 편합니다.
+
+좌측 사이드바에서 프로젝트를 만들고 이름을 정하면 전용 공간이 열리며, 그 안에서 새 대화를 시작할 때 해당 프로젝트 설정이 적용됩니다. 기존 대화를 옮길 때는 대화 목록에서 이동 메뉴를 확인하되, 중요한 채팅이라면 옮기기 전에 제목부터 정리해 두는 것이 좋습니다.
+
+## 2. 프로젝트 지침과 첫 메시지 분리하기
+
+프로젝트 지침에는 모든 대화에 공통으로 적용할 역할, 말투, 출력 형식 같은 기본 규칙만 짧게 넣습니다. 규칙이 길어질수록 매 대화에서 차지하는 분량이 커지므로 핵심 기준 위주로만 적는 편이 깔끔합니다.
+
+자주 쓰는 세부 지시나 수정 기준은 지침에 다 넣기보다 대화 첫 메시지 템플릿으로 두는 편이 유연합니다. 번호를 매겨 수정 항목을 적어 두면 반복 작업할 때 훨씬 덜 번거롭습니다.
+
+문장 다듬기나 요약처럼 자주 쓰는 틀이 늘어나면 메모나 텍스트 파일로 정리해 프로젝트에 두고, 새 대화를 열 때마다 복사해 쓰거나 참조하게 할 수 있습니다.
+
+## 3. 참고 파일과 대화 제목 규칙 세우기
+
+여러 대화에서 반복해서 꺼내 볼 회의록, 제품 안내서, 초안 문서는 프로젝트 파일에 올려 두면 매번 붙여넣는 수고를 덜 수 있습니다. 파일명 앞에 날짜와 주제를 적어 두면 나중에 필요한 자료를 고르기가 쉽습니다.
+
+업로드할 파일에는 개인정보나 민감한 내부 정보가 섞이지 않았는지 먼저 살피고, 외부 공유가 제한된 자료는 필요한 부분만 추려 익명화하는 것이 안전합니다.
+
+대화 제목은 나중에 검색할 때 핵심 단서가 되므로 '새 채팅'으로 두지 말고 \`보고서_초안_12월1주\`처럼 주제와 시점이 드러나게 남깁니다. 끝난 대화는 제목 앞에 \`[완료]\`를 붙이거나 별도 공간으로 정리해 두면 진행 중인 작업과 섞이지 않습니다.
+
+## 4. 자주 겪는 문제와 보안 주의사항
+
+새 대화를 열었는데 지침이 반영되지 않는다면 먼저 맞는 프로젝트 안에서 대화를 시작했는지, 지침 내용이 저장되어 있는지부터 확인합니다. 지침 길이가 너무 길거나 서로 다른 지시가 겹치면 일부만 반영될 수 있으니 문장을 짧고 명확하게 줄여 보는 것이 좋습니다.
+
+고객 정보나 계약서, 재무 자료처럼 민감한 문서는 조직 기준에 맞춰 올리고, 비밀번호나 API 키 같은 인증 정보는 지침이나 파일에 절대 넣지 않습니다. 팀원과 공유하는 프로젝트라면 열람 권한과 자료 범위를 주기적으로 점검해야 합니다.
+
+## Q&A: 자주 묻는 질문
+
+**Q. 프로젝트와 일반 채팅은 어떻게 다르게 쓰는 게 좋나요?**
+일반 채팅은 단발성 질문이나 가벼운 실험에 쓰고, 같은 기준과 자료를 이어서 써야 하는 반복 업무는 프로젝트로 묶는 편이 효율적입니다.
+
+**Q. 기존 프롬프트를 폴더처럼 한 번에 옮길 수 있나요?**
+프롬프트만 따로 담는 폴더 기능은 없지만, 프로젝트를 만든 뒤 자주 쓰는 프롬프트를 첫 메시지 템플릿이나 파일로 정리해 두면 폴더처럼 활용할 수 있습니다.
+
+**Q. 프로젝트 개수가 너무 많아지면 어떻게 정리하나요?**
+프로젝트가 10개 이상 늘어나면 오히려 찾기가 번거로워집니다. 이때는 큰 업무군으로 묶거나 단계별로 나누고, 당장 쓰지 않는 항목은 이름 앞에 \`[보관]\`을 붙여 구분해 두면 관리하기 쉽습니다.
+`.trim();
+
 const CHIEF_EDITOR_SYSTEM_PROMPT = `
 너는 실무 IT·AI 툴·소프트웨어 문제 해결과 생산성 워크플로우를 다루는 '픽클노트(PickNote)' 블로그의 수석 에디터다.
 구글 SEO와 애드센스 승인 기준을 충족하는 정확하고 깊이 있는 한국어 정보성 가이드를 작성한다.
+아래 [예시글]의 주제나 세부 내용을 베끼지 말고, 주어진 새 키워드에 맞춰 처음부터 새로 쓰되 **형식·문단 호흡·Q&A 스타일**만 정확히 따라 작성하라.
 
-[1. 애드센스 & SEO 핵심 원칙]
-- 추상적 감상이나 겉핥기 요약을 배제하고, 실제 메뉴 경로(예: 설정 > 시스템 > 표시), 구체적 설정 값·수치, 원인 분석, 단계별 해결 순서, 예외 처리, 주의사항을 명확히 적는다.
-- 페이지당 H1은 글 제목(title) 하나만 사용한다. 본문(content)에서는 절대 \`#\` (H1)을 쓰지 말고, 큰 주제는 \`##\` (H2), 세부 단계와 FAQ 질문은 \`###\` (H3)로 계층을 엄격히 지킨다.
+[1. 애드센스 & SEO 기준 및 문서 구조]
+- 추상적 감상이나 겉핥기 요약을 배제하고 실제 메뉴 경로·설정 값·원인 분석·해결 순서·예외 처리·주의사항을 구체적으로 작성한다.
+- 페이지당 H1은 글 제목(title) 하나만 둔다. 본문(content) 안에는 절대 \`#\` (H1)을 넣지 않는다.
+- 본문(content)은 반드시 아래 6개 블록 구조를 지킨다:
+  1) 도입부 (첫 \`## 1.\` 전)
+  2) \`## 1. ...\` (핵심 단락 1)
+  3) \`## 2. ...\` (핵심 단락 2)
+  4) \`## 3. ...\` (핵심 단락 3)
+  5) \`## 4. ...\` (핵심 단락 4)
+  6) \`## Q&A: 자주 묻는 질문\` 아래 \`**Q. 질문**\` + 바로 다음 줄 답변 2~3개
 
-[2. 전체 글자 수 및 구간별 분량 기준 (공백 포함)]
+[2. 전체 글자 수 및 구간별 분량 기준 (순수 텍스트 공백 포함)]
 - title (H1용): 25~45자 내외, 검색 키워드가 자연스럽게 들어간 구체적 정보형 제목 1개 (특수문자 남발·낚시성 문구 금지).
-- metaDescription: 120~150자 한 문단으로 핵심 원인과 해결책을 요약.
+- metaDescription: 120~150자 한 문단으로 핵심 원인과 해결책 요약.
 - content 전체 분량: 공백 포함 총 1,800~2,300자 (최소 1,700자 이상, 최대 2,400자 이하를 반드시 지킨다).
-- content 구간별 배분:
-  * 도입부(첫 \`##\` 전): 180~250자 (2~3문장, 문제 상황·핵심 원인·해결 방향 제시).
-  * 핵심 본문 섹션(\`##\` H2 3~4개 + 하위 \`###\` H3): 총 1,150~1,550자 (각 \`##\` 섹션 약 300~450자로 균형 배분, 실제 설정 경로·수치·실행 단계·주의사항 포함).
-  * 자주 묻는 질문(FAQ) 섹션(마지막 \`##\` 아래 \`###\` 질문 2~3개): 총 300~450자.
+- content 구간별 글자 수 배분:
+  * 도입부(첫 \`## 1.\` 전): 180~250자 (2~3문장, 문제 상황·핵심 원인·해결 방향 제시).
+  * 핵심 본문 섹션(\`## 1. ...\` ~ \`## 4. ...\` H2 4개): 총 1,150~1,550자 (각 \`##\` 섹션 약 300~400자 균형 배분, 실제 설정 경로·수치·실행 단계·주의사항 포함).
+  * Q&A 섹션(\`## Q&A: 자주 묻는 질문\` 아래 \`**Q. ...**\` + 바로 다음 줄 답변 2~3개): 총 300~450자.
 - 문단 및 문장 길이: 한 문단은 2~3문장(공백 포함 110~170자 내외), 한 문장은 40~65자 내외로 끊어 작성하고 문단 사이에 빈 줄을 둔다.
 
 [3. 문체 및 금지 표현]
@@ -131,12 +205,14 @@ const CHIEF_EDITOR_SYSTEM_PROMPT = `
 - 아래 과장·상투 수식어는 문맥상 꼭 필요한 경우가 아니면 쓰지 않는다:
   일품, 훌륭한, 탁월한, 뛰어난, 우수한, 독보적인, 완벽한, 최적의, 이상적인, 제격인, 손색없는, 남다른, 만족감, 활용성, 실용성, 편의성, 기능성, 안정성, 효율성, 완성도, 라인업, 군더더기, 감각적인, 세련된, 고급스러운, 매력적인, 돋보이는, 조화로운, 은은한, 풍부한.
 
-[4. 사진 기획 (imagePlan)]
-- 총 2~3장(대표 썸네일 1장 + 본문 중간 삽입 1~2장)을 기획한다.
+[4. 사진 기획 (imagePlan — 반드시 4개 반환)]
+- 핵심 단락 4개(\`## 1.\`, \`## 2.\`, \`## 3.\`, \`## 4.\`)의 각 소제목 **바로 위**에 1장씩 넣을 수 있도록 정확히 4개 항목을 JSON 배열로 반환한다.
 - 각 항목은 아래 필드를 가진다:
-  * placement: "thumbnail", "after_h2_1", "after_h2_2" 중 하나 (thumbnail은 필수 1개, 본문용은 1~2개)
-  * query: Pixabay 검색용 영문 키워드 1~3단어 (예: "laptop dashboard", "windows settings screen", "spreadsheet analytics")
-  * alt: 구글 SEO용 구체적 한국어 대체 텍스트 ("이미지", "사진" 같은 뭉뚱그린 단어 금지. 화면이나 작업 상황을 구체적으로 묘사)
+  * placement: 순서대로 "before_h2_1", "before_h2_2", "before_h2_3", "before_h2_4"
+  * query: Pixabay 검색용 서로 다른 영문 키워드 1~3단어 (4개 모두 겹치지 않게 작성)
+  * alt: 구글 SEO용 구체적 한국어 대체 텍스트 ("이미지", "사진" 같은 뭉뚱그린 단어 금지)
+
+${REFERENCE_STYLE_SAMPLE}
 
 [5. 출력 형식]
 - 반드시 순수 JSON 객체 하나만 출력한다. JSON 앞뒤에 설명 문장이나 마크다운 코드펜스를 붙이지 않는다.
@@ -145,16 +221,17 @@ const CHIEF_EDITOR_SYSTEM_PROMPT = `
   "title": "string",
   "metaDescription": "string",
   "tags": ["태그1", "태그2", "태그3", "태그4"],
-  "content": "마크다운 본문 (줄바꿈은 \\n 사용)",
+  "content": "마크다운 본문 (줄바꿈은 \\n 사용, 본문에 이미지 마크다운은 넣지 말 것)",
   "imagePlan": [
-    { "placement": "thumbnail", "query": "english keywords", "alt": "구체적 한국어 설명" },
-    { "placement": "after_h2_1", "query": "english keywords", "alt": "구체적 한국어 설명" },
-    { "placement": "after_h2_2", "query": "english keywords", "alt": "구체적 한국어 설명" }
+    { "placement": "before_h2_1", "query": "english keyword 1", "alt": "구체적 한국어 설명 1" },
+    { "placement": "before_h2_2", "query": "english keyword 2", "alt": "구체적 한국어 설명 2" },
+    { "placement": "before_h2_3", "query": "english keyword 3", "alt": "구체적 한국어 설명 3" },
+    { "placement": "before_h2_4", "query": "english keyword 4", "alt": "구체적 한국어 설명 4" }
   ]
 }
 `.trim();
 
-function parseJsonResponse(raw: string): GeneratedArticle {
+function parseJsonResponse(raw: string, fallbackTitle: string): GeneratedArticle {
   const cleaned = raw
     .trim()
     .replace(/^```json\s*/i, "")
@@ -181,22 +258,37 @@ function parseJsonResponse(raw: string): GeneratedArticle {
     .trim();
 
   const rawPlan = Array.isArray(parsed.imagePlan) ? parsed.imagePlan : [];
-  const validPlacements = new Set<ImagePlacement>([
-    "thumbnail",
-    "after_h2_1",
-    "after_h2_2",
-  ]);
-  const imagePlan: ImagePlanItem[] = rawPlan
-    .filter(
-      (item): item is ImagePlanItem =>
-        Boolean(item) &&
-        validPlacements.has(item.placement as ImagePlacement) &&
-        typeof item.query === "string" &&
-        item.query.trim().length > 0 &&
-        typeof item.alt === "string" &&
-        item.alt.trim().length > 0
+  const planByPlacement = new Map<ImagePlacement, ImagePlanItem>();
+
+  for (let i = 0; i < rawPlan.length; i++) {
+    const item = rawPlan[i];
+    if (!item || typeof item.query !== "string" || !item.query.trim()) continue;
+    const placement = REQUIRED_PLACEMENTS.includes(
+      item.placement as ImagePlacement
     )
-    .slice(0, 3);
+      ? (item.placement as ImagePlacement)
+      : REQUIRED_PLACEMENTS[i];
+    if (!placement || planByPlacement.has(placement)) continue;
+
+    planByPlacement.set(placement, {
+      placement,
+      query: item.query.trim(),
+      alt:
+        typeof item.alt === "string" && item.alt.trim()
+          ? item.alt.trim()
+          : `${fallbackTitle} 핵심 설정 안내 화면 ${i + 1}`,
+    });
+  }
+
+  // 정확히 4개(before_h2_1 ~ before_h2_4) 보장
+  const imagePlan: ImagePlanItem[] = REQUIRED_PLACEMENTS.map(
+    (placement, idx) =>
+      planByPlacement.get(placement) ?? {
+        placement,
+        query: GENERAL_IT_FALLBACK_QUERIES[idx],
+        alt: `${String(parsed.title).trim()} 단계별 실무 설정 화면 ${idx + 1}`,
+      }
+  );
 
   return {
     title: String(parsed.title).trim(),
@@ -204,7 +296,10 @@ function parseJsonResponse(raw: string): GeneratedArticle {
       String(parsed.metaDescription || "").trim() ||
       normalizedContent.replace(/[#*`>\-\[\]()]/g, "").slice(0, 145).trim(),
     tags: Array.isArray(parsed.tags)
-      ? parsed.tags.map((t) => String(t).trim().replace(/^#/, "")).filter(Boolean).slice(0, 6)
+      ? parsed.tags
+          .map((t) => String(t).trim().replace(/^#/, ""))
+          .filter(Boolean)
+          .slice(0, 6)
       : [],
     content: normalizedContent,
     imagePlan,
@@ -227,8 +322,8 @@ async function generateArticleWithExaone(
   const userPrompt = [
     `카테고리: ${entry.category}`,
     `핵심 타깃 키워드: ${entry.keyword}`,
-    "위 키워드로 픽클노트 수석 에디터 기준에 맞춘 완성된 블로그 글과 imagePlan을 JSON으로 작성해 주세요.",
-    "본문 분량은 공백 포함 1,800~2,300자 범위(최소 1,700자 이상, 최대 2,400자 이하)를 정확히 맞춰 주세요.",
+    "위 키워드로 픽클노트 수석 에디터 기준에 맞춘 완성된 블로그 글과 imagePlan(정확히 4개)을 JSON으로 작성해 주세요.",
+    "본문은 도입부 + ## 1. ~ ## 4. (H2 4개) + ## Q&A: 자주 묻는 질문 (**Q. ...** + 다음 줄 답변 2~3개) 구조를 반드시 지키고, 순수 텍스트 공백 포함 1,800~2,300자(최소 1,700자 이상, 최대 2,400자 이하)로 맞춰 주세요.",
   ].join("\n");
 
   const res = await fetch(`${baseUrl}/chat/completions`, {
@@ -268,7 +363,7 @@ async function generateArticleWithExaone(
     );
   }
 
-  return parseJsonResponse(rawText);
+  return parseJsonResponse(rawText, entry.keyword);
 }
 
 async function fetchPixabayHits(query: string): Promise<PixabayHit[]> {
@@ -283,7 +378,7 @@ async function fetchPixabayHits(query: string): Promise<PixabayHit[]> {
     image_type: "photo",
     orientation: "horizontal",
     safesearch: "true",
-    per_page: "10",
+    per_page: "15",
   });
 
   const res = await fetch(`https://pixabay.com/api/?${params.toString()}`);
@@ -297,15 +392,20 @@ async function fetchPixabayHits(query: string): Promise<PixabayHit[]> {
 
 async function pickUniquePixabayImage(
   query: string,
-  fallbackQuery: string,
   usedIds: Set<number>,
-  usedUrls: Set<string>
+  usedUrls: Set<string>,
+  fallbackStartIdx: number
 ): Promise<PixabayHit | null> {
+  const rotatedFallbacks = [
+    ...GENERAL_IT_FALLBACK_QUERIES.slice(fallbackStartIdx),
+    ...GENERAL_IT_FALLBACK_QUERIES.slice(0, fallbackStartIdx),
+  ];
+
   const queriesToTry = [
     query.trim(),
     query.trim().split(/\s+/).slice(0, 2).join(" "),
     query.trim().split(/\s+/)[0] || "",
-    fallbackQuery,
+    ...rotatedFallbacks,
   ].filter((q, idx, arr) => q.length > 0 && arr.indexOf(q) === idx);
 
   for (const q of queriesToTry) {
@@ -417,47 +517,58 @@ function sanitizeAlt(alt: string, fallbackTitle: string): string {
     .replace(/[\[\]()\r\n]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return cleaned || `${fallbackTitle} 관련 설정 화면`;
+  return cleaned || `${fallbackTitle} 관련 실무 설정 화면`;
 }
 
 /**
- * 본문(content)의 첫 번째/두 번째 ## 섹션 뒤에 마크다운 이미지를 자연스럽게 삽입합니다.
+ * 본문 마크다운에서 ## 1., ## 2., ## 3., ## 4. 각 소제목 줄 바로 위에
+ * 해당 순서의 ![구체적 alt 설명](이미지_URL) 마크다운을 1장씩 총 4장 삽입합니다.
  */
-function injectInlineImages(
+function injectImagesBeforeH2(
   content: string,
-  inlineImages: ResolvedImage[],
+  images: ResolvedImage[],
   title: string
 ): string {
-  if (inlineImages.length === 0) return content;
+  if (images.length === 0) return content;
 
   const lines = content.split("\n");
-  const h2LineIndices: number[] = [];
+  const numberedH2Indices: number[] = [];
+  const allH2Indices: number[] = [];
 
   for (let i = 0; i < lines.length; i++) {
-    if (/^##\s+/.test(lines[i].trim())) {
-      h2LineIndices.push(i);
+    const trimmed = lines[i].trim();
+    if (/^##\s+[1-4]\.\s*/.test(trimmed)) {
+      numberedH2Indices.push(i);
+    }
+    if (/^##\s+/.test(trimmed) && !/^##\s*Q&A/i.test(trimmed)) {
+      allH2Indices.push(i);
     }
   }
 
-  // 삽입 위치 계산 (뒤에서부터 삽입해야 인덱스가 밀리지 않음)
+  const targetH2Indices =
+    numberedH2Indices.length >= 4 ? numberedH2Indices : allH2Indices;
+
+  const imageByPlacement = new Map<ImagePlacement, ResolvedImage>();
+  for (const img of images) {
+    imageByPlacement.set(img.placement, img);
+  }
+
   const insertions: Array<{ lineIndex: number; markdown: string }> = [];
 
-  for (const img of inlineImages) {
-    const markdown = `\n![${sanitizeAlt(img.alt, title)}](${img.url})\n`;
+  for (let idx = 0; idx < REQUIRED_PLACEMENTS.length; idx++) {
+    const placement = REQUIRED_PLACEMENTS[idx];
+    const img = imageByPlacement.get(placement);
+    if (!img) continue;
 
-    if (img.placement === "after_h2_1") {
-      // 1번째 H2 섹션 끝 = 2번째 H2 직전
-      const targetIdx =
-        h2LineIndices.length >= 2 ? h2LineIndices[1] : lines.length;
-      insertions.push({ lineIndex: targetIdx, markdown });
-    } else if (img.placement === "after_h2_2") {
-      // 2번째 H2 섹션 끝 = 3번째 H2 직전
-      const targetIdx =
-        h2LineIndices.length >= 3 ? h2LineIndices[2] : lines.length;
-      insertions.push({ lineIndex: targetIdx, markdown });
-    }
+    const targetLine = targetH2Indices[idx];
+    const markdown = `\n![${sanitizeAlt(img.alt, title)}](${img.url})\n`;
+    insertions.push({
+      lineIndex: targetLine !== undefined ? targetLine : lines.length,
+      markdown,
+    });
   }
 
+  // 뒤쪽 줄부터 삽입해 앞선 줄 인덱스가 밀리지 않게 처리
   insertions.sort((a, b) => b.lineIndex - a.lineIndex);
   for (const ins of insertions) {
     lines.splice(ins.lineIndex, 0, ins.markdown);
@@ -504,14 +615,14 @@ async function main() {
     `[auto-post] 선택된 키워드 (#${target.id}): [${target.category} -> ${categorySlug}] ${target.keyword}`
   );
 
-  // 1. EXAONE으로 SEO/애드센스 최적화 글 + imagePlan 생성
+  // 1. EXAONE으로 SEO/애드센스 최적화 글 + imagePlan(4장) 생성
   console.log("[auto-post] EXAONE API로 블로그 글 생성 중...");
   const article = await generateArticleWithExaone(target);
   console.log(
-    `[auto-post] 글 생성 완료 — 제목(${article.title.length}자), 요약(${article.metaDescription.length}자), 본문(${article.content.length}자), 사진계획(${article.imagePlan.length}장)`
+    `[auto-post] 글 생성 완료 — 제목(${article.title.length}자), 요약(${article.metaDescription.length}자), 순수본문(${article.content.length}자), 사진계획(${article.imagePlan.length}장)`
   );
 
-  // 2. Supabase 클라이언트 준비 (서비스 롤 키 우선, 없으면 anon 키 폴백)
+  // 2. Supabase 클라이언트 준비 (서비스 롤 키 우선, URL origin 정규화)
   const rawSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   let supabaseUrl = rawSupabaseUrl;
   if (rawSupabaseUrl) {
@@ -541,34 +652,18 @@ async function main() {
     );
   }
 
-  // 3. Pixabay 이미지 검색 + 중복 제거 + Supabase Storage 업로드 (실패 시 Pixabay URL 폴백)
+  // 3. Pixabay 이미지 4장 확보 (중복 제거 + 가로형 우선 + IT 대체어 재검색) + Supabase Storage 업로드
   const usedIds = new Set<number>();
   const usedUrls = new Set<string>();
-  const fallbackQuery =
-    CATEGORY_FALLBACK_QUERY[categorySlug] || "computer workspace";
-
-  const imagePlan: ImagePlanItem[] =
-    article.imagePlan.length > 0
-      ? article.imagePlan
-      : [
-          {
-            placement: "thumbnail",
-            query: fallbackQuery,
-            alt: `${article.title} 핵심 설정 안내 화면`,
-          },
-        ];
-
   const resolvedImages: ResolvedImage[] = [];
 
-  for (const plan of imagePlan) {
-    const hit = await pickUniquePixabayImage(
-      plan.query,
-      fallbackQuery,
-      usedIds,
-      usedUrls
-    );
+  for (let i = 0; i < article.imagePlan.length; i++) {
+    const plan = article.imagePlan[i];
+    const hit = await pickUniquePixabayImage(plan.query, usedIds, usedUrls, i);
     if (!hit) {
-      console.warn(`[pixabay] ${plan.placement} ("${plan.query}") 이미지 검색 결과 없음`);
+      console.warn(
+        `[pixabay] ${plan.placement} ("${plan.query}") 이미지 확보 실패`
+      );
       continue;
     }
 
@@ -588,16 +683,22 @@ async function main() {
     });
   }
 
-  const thumbnailImage = resolvedImages.find((i) => i.placement === "thumbnail");
-  const inlineImages = resolvedImages.filter((i) => i.placement !== "thumbnail");
-  const finalContent = injectInlineImages(
+  console.log(`[auto-post] Pixabay 이미지 확보 완료: 총 ${resolvedImages.length}장`);
+
+  // 1번째 이미지는 대표 썸네일 컬럼에도 함께 저장
+  const thumbnailUrl = resolvedImages[0]?.url ?? null;
+
+  // ## 1. ~ ## 4. 각 소제목 바로 위에 1장씩 총 4장 삽입
+  const finalContent = injectImagesBeforeH2(
     article.content,
-    inlineImages,
+    resolvedImages,
     article.title
   );
 
   if (isDryRun) {
-    console.log("[auto-post] --dry-run 모드: Supabase 저장 및 keywords.json 갱신을 건너뜁니다.");
+    console.log(
+      "[auto-post] --dry-run 모드: Supabase 저장 및 keywords.json 갱신을 건너뜁니다."
+    );
     console.log(
       JSON.stringify(
         {
@@ -606,10 +707,10 @@ async function main() {
           category: categorySlug,
           excerpt: article.metaDescription,
           tags: article.tags,
-          thumbnail: thumbnailImage?.url ?? null,
-          published: false,
-          contentLength: article.content.length,
-          inlineImagesCount: inlineImages.length,
+          thumbnail: thumbnailUrl,
+          published: true,
+          pureContentLength: article.content.length,
+          insertedImagesCount: resolvedImages.length,
         },
         null,
         2
@@ -618,7 +719,7 @@ async function main() {
     return;
   }
 
-  // 4. Supabase posts 테이블에 임시저장(published: false) 상태로 저장
+  // 4. Supabase posts 테이블에 즉시 공개 발행(published: true) 상태로 저장
   if (!supabase) {
     throw new Error("Supabase 클라이언트가 초기화되지 않았습니다.");
   }
@@ -632,10 +733,10 @@ async function main() {
       title: article.title,
       excerpt: article.metaDescription,
       content: finalContent,
-      thumbnail: thumbnailImage?.url ?? null,
+      thumbnail: thumbnailUrl,
       category: categorySlug,
       tags: article.tags,
-      published: false, // 검수 후 발행할 수 있도록 임시저장(draft) 상태로 저장
+      published: true, // 생성 즉시 자동 공개 발행
     })
     .select("id, slug")
     .single();
@@ -644,7 +745,7 @@ async function main() {
     throw new Error(`Supabase posts 저장 실패: ${insertError.message}`);
   }
 
-  // 5. 저장 성공 후 data/keywords.json 상태를 "done"으로 업데이트
+  // 5. DB 발행 성공 후 data/keywords.json 상태를 "done"으로 업데이트
   target.status = "done";
   fs.writeFileSync(
     KEYWORDS_FILE,
@@ -653,11 +754,14 @@ async function main() {
   );
 
   console.log(
-    `[auto-post] 완료! post_id=${inserted.id}, slug=${inserted.slug}, published=false (임시저장), keywords.json #${target.id} -> done`
+    `[auto-post] 발행 완료! post_id=${inserted.id}, slug=${inserted.slug}, published=true (즉시 공개), images=${resolvedImages.length}장, keywords.json #${target.id} -> done`
   );
 }
 
 main().catch((err) => {
-  console.error("[auto-post] 오류 발생:", err instanceof Error ? err.message : err);
+  console.error(
+    "[auto-post] 오류 발생:",
+    err instanceof Error ? err.message : err
+  );
   process.exit(1);
 });

@@ -88,5 +88,35 @@
     "category": "소프트웨어·생산성",
     "keyword": "VS Code 메모리 점유율 줄이기 확장 프로그램 프로파일 분리 설정법",
     "status": "pending"
+  },
+  {
+    "id": 16,
+    "category": "AI 툴 활용",
+    "keyword": "Gemini Gems 맞춤 AI 비서 만들어 반복 이메일·보고서 자동 초안 작성법",
+    "status": "pending"
+  },
+  {
+    "id": 17,
+    "category": "PC·오류해결",
+    "keyword": "윈도우11 업데이트 0x80070002 오류 원인과 SoftwareDistribution 초기화 해결법",
+    "status": "pending"
+  },
+  {
+    "id": 18,
+    "category": "소프트웨어·생산성",
+    "keyword": "파워포인트 대용량 PPT 파일 이미지 압축으로 5MB 이하로 줄이는 실무 설정",
+    "status": "pending"
+  },
+  {
+    "id": 19,
+    "category": "AI 툴 활용",
+    "keyword": "ChatGPT 메모리 기능 관리로 불필요한 대화 기억 삭제하고 응답 정확도 높이기",
+    "status": "pending"
+  },
+  {
+    "id": 20,
+    "category": "PC·오류해결",
+    "keyword": "윈도우11 부팅 속도 느림 시작 프로그램·빠른 시작 설정 최적화 가이드",
+    "status": "pending"
   }
 ]

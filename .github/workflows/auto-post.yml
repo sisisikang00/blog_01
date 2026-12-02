@@ -2,15 +2,15 @@ name: PickNote Auto Post
 
 on:
   schedule:
-    # 8시간 간격 (UTC 07:00 = KST 16:00, UTC 15:00 = KST 00:00, UTC 23:00 = KST 08:00)
-    - cron: "0 7,15,23 * * *"
+    # 6시간 간격 (UTC 03:00 = KST 12:00, UTC 09:00 = KST 18:00, UTC 15:00 = KST 00:00, UTC 21:00 = KST 06:00)
+    - cron: "0 3,9,15,21 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  generate-and-save-post:
+  generate-and-publish-post:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -27,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate SEO post and save draft to Supabase
+      - name: Generate SEO post with 4 images and publish to Supabase
         env:
           EXAONE_API_KEY: ${{ secrets.EXAONE_API_KEY }}
           EXAONE_BASE_URL: ${{ secrets.EXAONE_BASE_URL }}
@@ -47,5 +47,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/keywords.json
-          git commit -m "chore(auto-post): mark processed keyword as done"
+          git commit -m "chore(auto-post): mark published keyword as done"
           git push

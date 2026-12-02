@@ -3,19 +3,46 @@ import Image from "next/image";
 
 const IMAGE_BLOCK_REGEX = /^!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)$/;
 
+/**
+ * 인라인 마크다운(**굵게**, `코드`)을 안전하게 React 노드로 렌더링합니다.
+ */
+function renderInline(text: string): React.ReactNode[] {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((token, i) => {
+    if (token.startsWith("**") && token.endsWith("**") && token.length > 4) {
+      return (
+        <strong key={i} className="font-bold text-[#11152F]">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (token.startsWith("`") && token.endsWith("`") && token.length > 2) {
+      return (
+        <code
+          key={i}
+          className="border border-[#DCE1F0] bg-[#F3F5FF] px-1.5 py-0.5 font-mono text-[0.9em] font-semibold text-[#172BDB]"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={i}>{token}</React.Fragment>;
+  });
+}
+
 export function PostContent({ content }: { content: string }) {
   const blocks = content.split(/\n{2,}/).filter((b) => b.trim().length > 0);
 
   return (
-    <div className="space-y-5 text-base leading-8 text-neutral-800">
+    <div className="space-y-5 text-base leading-8 text-[#222848]">
       {blocks.map((block, idx) => {
         const trimmed = block.trim();
         const imageMatch = trimmed.match(IMAGE_BLOCK_REGEX);
         if (imageMatch) {
-          const alt = imageMatch[1].trim() || "본문 참고 이미지";
+          const alt = imageMatch[1].trim() || "본문 참고 화면";
           const src = imageMatch[2].trim();
           return (
-            <figure key={idx} className="my-6 space-y-2">
+            <figure key={idx} className="my-7 space-y-2">
               <div className="overflow-hidden border border-[#DCE1F0] bg-[#F3F5FF]">
                 <Image
                   src={src}
@@ -26,7 +53,7 @@ export function PostContent({ content }: { content: string }) {
                   className="h-auto w-full object-cover"
                 />
               </div>
-              <figcaption className="text-center text-xs text-[#4B5274]">
+              <figcaption className="text-center text-xs font-medium text-[#4B5274]">
                 {alt}
               </figcaption>
             </figure>
@@ -43,7 +70,7 @@ export function PostContent({ content }: { content: string }) {
           return (
             <h2
               key={idx}
-              className="border-b border-[#DCE1F0] pb-2 pt-5 text-xl font-extrabold text-[#11152F]"
+              className="border-b border-[#DCE1F0] pb-2 pt-4 text-xl font-extrabold text-[#11152F]"
             >
               {trimmed.replace(/^#{1,2}\s+/, "")}
             </h2>
@@ -51,7 +78,7 @@ export function PostContent({ content }: { content: string }) {
         }
         return (
           <p key={idx} className="whitespace-pre-line">
-            {trimmed}
+            {renderInline(trimmed)}
           </p>
         );
       })}
