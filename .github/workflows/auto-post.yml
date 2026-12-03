@@ -12,9 +12,16 @@ permissions:
 jobs:
   generate-and-publish-post:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
 
     steps:
+      - name: Random delay for natural publishing time (scheduled runs only)
+        if: github.event_name == 'schedule'
+        run: |
+          DELAY=$(( (RANDOM % 2700) + 60 ))
+          echo "자연스러운 발행 시간 분산: ${DELAY}초(약 $((DELAY / 60))분) 대기 후 발행합니다."
+          sleep "$DELAY"
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
