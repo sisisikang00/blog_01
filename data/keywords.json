@@ -14,109 +14,109 @@
   {
     "id": 3,
     "category": "소프트웨어·생산성",
-    "keyword": "엑셀 VLOOKUP #N/A 오류 원인과 XLOOKUP 대체 실무 설정",
+    "keyword": "엑셀 VLOOKUP #N/A 오류 숫자 텍스트 형식 불일치 해결 방법",
     "status": "pending"
   },
   {
     "id": 4,
     "category": "AI 툴 활용",
-    "keyword": "Perplexity AI 출처 필터 설정으로 논문·공식문서만 검색하는 법",
+    "keyword": "Perplexity AI 검색 출처 학술 논문 공식문서만 필터링하는 법",
     "status": "pending"
   },
   {
     "id": 5,
     "category": "PC·오류해결",
-    "keyword": "크롬 하드웨어 가속 검은화면 및 영상 끊김 해결 설정 방법",
+    "keyword": "크롬 유튜브 검은화면 그래픽 가속 끄기 설정 해결 방법",
     "status": "pending"
   },
   {
     "id": 6,
     "category": "소프트웨어·생산성",
-    "keyword": "노션 데이터베이스 관계형(Relation)과 롤업(Rollup) 업무 대시보드 연결법",
+    "keyword": "노션 데이터베이스 관계형 롤업 진행률 자동 계산 수식 설정법",
     "status": "pending"
   },
   {
     "id": 7,
     "category": "AI 툴 활용",
-    "keyword": "Claude 아티팩트(Artifacts) 기능으로 회의록·표 자동 정리 워크플로우",
+    "keyword": "Claude 아티팩트 Artifacts 미리보기 안뜸 설정 및 회의록 표 정리법",
     "status": "pending"
   },
   {
     "id": 8,
     "category": "PC·오류해결",
-    "keyword": "윈도우11 디스크 사용량 100% 점유율 원인 서비스 중지 및 최적화 방법",
+    "keyword": "윈도우11 SysMain 디스크 사용량 100% 점유율 서비스 중지 방법",
     "status": "pending"
   },
   {
     "id": 9,
     "category": "소프트웨어·생산성",
-    "keyword": "PDF 용량 줄이기 화질 저하 없이 10MB 이하로 압축하는 무료 방법",
+    "keyword": "PDF 용량 줄이기 10MB 이하 화질 유지 무료 압축 방법",
     "status": "pending"
   },
   {
     "id": 10,
     "category": "AI 툴 활용",
-    "keyword": "NotebookLM으로 PDF 매뉴얼 여러 개 한 번에 요약하고 Q&A 만들기",
+    "keyword": "NotebookLM PDF 업로드 오류 용량 제한 해결 및 여러 문서 요약법",
     "status": "pending"
   },
   {
     "id": 11,
     "category": "PC·오류해결",
-    "keyword": "윈도우11 블루투스 이어폰 연결 끊김 및 소리 안남 드라이버 재설정법",
+    "keyword": "윈도우11 블루투스 이어폰 연결됨 소리 안남 핸즈프리 끄기 해결법",
     "status": "pending"
   },
   {
     "id": 12,
     "category": "소프트웨어·생산성",
-    "keyword": "구글 시트 IMPORTRANGE 권한 오류 해결 및 여러 시트 자동 취합 방법",
+    "keyword": "구글 시트 IMPORTRANGE #REF! 액세스 허용 권한 오류 해결 방법",
     "status": "pending"
   },
   {
     "id": 13,
     "category": "AI 툴 활용",
-    "keyword": "Cursor AI .cursorrules 파일 작성으로 프로젝트 코딩 규칙 고정하는 법",
+    "keyword": "Cursor AI .cursorrules 적용 안됨 파일 위치 및 규칙 고정 설정법",
     "status": "pending"
   },
   {
     "id": 14,
     "category": "PC·오류해결",
-    "keyword": "맥북(macOS) 시스템 데이터 용량 과다 점유 캐시·스냅샷 정리 방법",
+    "keyword": "맥북 시스템 데이터 용량 폭증 타임머신 로컬 스냅샷 터미널 삭제법",
     "status": "pending"
   },
   {
     "id": 15,
     "category": "소프트웨어·생산성",
-    "keyword": "VS Code 메모리 점유율 줄이기 확장 프로그램 프로파일 분리 설정법",
+    "keyword": "VS Code Code Helper 메모리 과다 점유 확장 프로그램 프로파일 분리법",
     "status": "pending"
   },
   {
     "id": 16,
     "category": "AI 툴 활용",
-    "keyword": "Gemini Gems 맞춤 AI 비서 만들어 반복 이메일·보고서 자동 초안 작성법",
+    "keyword": "Gemini Gems 맞춤 지침 만들기 반복 업무 보고서 초안 자동화 설정",
     "status": "pending"
   },
   {
     "id": 17,
     "category": "PC·오류해결",
-    "keyword": "윈도우11 업데이트 0x80070002 오류 원인과 SoftwareDistribution 초기화 해결법",
+    "keyword": "윈도우11 업데이트 오류 0x80070002 SoftwareDistribution 폴더 초기화 방법",
     "status": "pending"
   },
   {
     "id": 18,
     "category": "소프트웨어·생산성",
-    "keyword": "파워포인트 대용량 PPT 파일 이미지 압축으로 5MB 이하로 줄이는 실무 설정",
+    "keyword": "파워포인트 PPT 용량 줄이기 그림 압축 96ppi 설정으로 5MB 이하 만들기",
     "status": "pending"
   },
   {
     "id": 19,
     "category": "AI 툴 활용",
-    "keyword": "ChatGPT 메모리 기능 관리로 불필요한 대화 기억 삭제하고 응답 정확도 높이기",
+    "keyword": "ChatGPT 메모리 가득 참 오류 오래된 기억 삭제 및 맞춤 설정 관리법",
     "status": "pending"
   },
   {
     "id": 20,
     "category": "PC·오류해결",
-    "keyword": "윈도우11 부팅 속도 느림 시작 프로그램·빠른 시작 설정 최적화 가이드",
+    "keyword": "윈도우11 부팅 속도 느림 빠른 시작 켜기 및 시작 프로그램 정리 방법",
     "status": "pending"
   }
 ]
