@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, type FormEvent } from "react";
+import React, { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { createClient } from "@supabase/supabase-js";
 import { CATEGORIES } from "@/lib/categories";
 import {
   PixelAiChipIcon,
@@ -31,8 +32,35 @@ export function SiteHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
 
   const isHome = pathname === "/";
+
+  // 관리자 로그인 세션이 있을 때만 '관리자 글쓰기' 메뉴 표시 (일반 방문자에게는 미노출)
+  useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) return;
+
+    let cleanUrl = url;
+    try {
+      cleanUrl = new URL(url).origin;
+    } catch {
+      cleanUrl = url;
+    }
+
+    const supabase = createClient(cleanUrl, key);
+    supabase.auth.getSession().then(({ data }) => {
+      setIsAdminLoggedIn(Boolean(data.session?.user));
+    });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAdminLoggedIn(Boolean(session?.user));
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   function handleSearchSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -127,15 +155,19 @@ export function SiteHeader() {
         </div>
       )}
 
-      {/* 햄버거 전체 메뉴 드롭다운 */}
+      {/* 햄버거 전체 메뉴 드롭다운 (관리자 글쓰기는 로그인한 본인에게만 표시) */}
       {menuOpen && (
         <div className="border-b border-[#172BDB] bg-white">
           <div className="mx-auto max-w-[1320px] px-4 py-4 sm:px-6 lg:px-8">
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            <div
+              className={`grid gap-2 sm:grid-cols-2 ${
+                isAdminLoggedIn ? "lg:grid-cols-5" : "lg:grid-cols-4"
+              }`}
+            >
               <Link
                 href="/"
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2 border border-[#DCE1F0] px-4 py-3 text-sm font-bold text-[#11152F] hover:border-[#172BDB] hover:bg-[#F3F5FF]"
+                className="flex items-center justify-center gap-2 border border-[#DCE1F0] px-4 py-3 text-sm font-bold text-[#11152F] hover:border-[#172BDB] hover:bg-[#F3F5FF]"
               >
                 <PixelHomeIcon className="h-4 w-4" />
                 HOME
@@ -145,43 +177,45 @@ export function SiteHeader() {
                   key={cat.slug}
                   href={`/category/${cat.slug}`}
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 border border-[#DCE1F0] px-4 py-3 text-sm font-bold text-[#11152F] hover:border-[#172BDB] hover:bg-[#F3F5FF]"
+                  className="flex items-center justify-center gap-2 border border-[#DCE1F0] px-4 py-3 text-sm font-bold text-[#11152F] hover:border-[#172BDB] hover:bg-[#F3F5FF]"
                 >
                   <CategoryMenuIcon slug={cat.slug} />
                   {cat.name}
                 </Link>
               ))}
-              <Link
-                href="/admin"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center justify-center border border-[#172BDB] bg-[#172BDB] px-4 py-3 text-sm font-bold text-white hover:bg-[#0F1FA8]"
-              >
-                관리자 글쓰기
-              </Link>
+              {isAdminLoggedIn && (
+                <Link
+                  href="/admin"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center justify-center border border-[#172BDB] bg-[#172BDB] px-4 py-3 text-sm font-bold text-white hover:bg-[#0F1FA8]"
+                >
+                  관리자 글쓰기
+                </Link>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* B. 카테고리 네비게이션 (가로 전체 너비, 세로 구분선, 코랄 활성 밑줄) */}
+      {/* B. 카테고리 네비게이션 (PC에서 4등분 균등 배치로 가로 전체 꽉 채움, 세로 구분선, 코랄 활성 밑줄) */}
       <nav
         aria-label="카테고리 네비게이션"
         className="border-b border-[#DCE1F0] bg-white"
       >
         <div className="mx-auto max-w-[1320px] overflow-x-auto px-4 sm:px-6 lg:px-8">
-          <ul className="flex min-w-max items-stretch">
+          <ul className="flex min-w-max items-stretch sm:grid sm:min-w-0 sm:w-full sm:grid-cols-4">
             <li className="flex items-center">
               <Link
                 href="/"
                 aria-label="HOME"
-                className={`relative flex h-13 items-center gap-2 px-4 text-[15px] font-bold tracking-tight text-[#11152F] hover:text-[#172BDB] sm:px-5 ${
+                className={`relative flex h-14 w-full items-center justify-center gap-2 px-5 text-[15px] font-bold tracking-tight text-[#11152F] hover:bg-[#F3F5FF] hover:text-[#172BDB] transition-colors ${
                   isHome ? "text-[#172BDB]" : ""
                 }`}
               >
                 <PixelHomeIcon className="h-5 w-5" />
-                <span className="sr-only sm:not-sr-only">HOME</span>
+                <span>HOME</span>
                 {isHome && (
-                  <span className="absolute right-3 bottom-0 left-3 h-[3px] bg-[#FF625B]" />
+                  <span className="absolute right-6 bottom-0 left-6 h-[3px] bg-[#FF625B]" />
                 )}
               </Link>
             </li>
@@ -191,18 +225,18 @@ export function SiteHeader() {
               return (
                 <li
                   key={cat.slug}
-                  className="flex items-center before:h-4 before:w-[1px] before:bg-[#DCE1F0]"
+                  className="flex items-center before:h-5 before:w-[1px] before:shrink-0 before:bg-[#DCE1F0]"
                 >
                   <Link
                     href={`/category/${cat.slug}`}
-                    className={`relative flex h-13 items-center gap-2 px-4 text-[15px] font-bold tracking-tight text-[#11152F] hover:text-[#172BDB] sm:px-6 ${
+                    className={`relative flex h-14 w-full items-center justify-center gap-2 px-5 text-[15px] font-bold tracking-tight text-[#11152F] hover:bg-[#F3F5FF] hover:text-[#172BDB] transition-colors ${
                       active ? "text-[#172BDB]" : ""
                     }`}
                   >
                     <CategoryMenuIcon slug={cat.slug} />
                     <span>{cat.name}</span>
                     {active && (
-                      <span className="absolute right-4 bottom-0 left-4 h-[3px] bg-[#FF625B]" />
+                      <span className="absolute right-6 bottom-0 left-6 h-[3px] bg-[#FF625B]" />
                     )}
                   </Link>
                 </li>

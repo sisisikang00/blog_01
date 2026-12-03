@@ -170,12 +170,12 @@ export default async function BlogDetailPage({ params }: PageProps) {
 
         {/* 태그 목록 */}
         {post.tags && post.tags.length > 0 && (
-          <div className="mt-10 flex flex-wrap gap-2 border-t border-[#DCE1F0] pt-6">
+          <div className="mt-10 flex flex-wrap gap-2.5 border-t border-[#DCE1F0] pt-6">
             {post.tags.map((tag) => (
               <Link
                 key={tag}
                 href={`/search?q=${encodeURIComponent(tag)}`}
-                className="border border-[#DCE1F0] bg-[#F3F5FF] px-3 py-1 text-xs font-semibold text-[#172BDB] hover:border-[#172BDB]"
+                className="border border-[#C5CEF5] bg-[#F3F5FF] px-3.5 py-2 text-sm font-bold text-[#11152F] hover:border-[#172BDB] hover:bg-[#172BDB] hover:text-white transition-colors"
               >
                 #{tag}
               </Link>
