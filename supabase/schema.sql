@@ -73,3 +73,17 @@ drop policy if exists "Authenticated users can upload blog images" on storage.ob
 create policy "Authenticated users can upload blog images"
 on storage.objects for insert
 with check (bucket_id = 'blog-images' and auth.role() = 'authenticated');
+
+-- 일별 방문자 수 집계 테이블 (KST 날짜 기준)
+create table if not exists public.daily_visits (
+  visit_date date primary key,
+  count integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.daily_visits enable row level security;
+
+drop policy if exists "Authenticated users can read daily visits" on public.daily_visits;
+create policy "Authenticated users can read daily visits"
+on public.daily_visits for select
+using (auth.role() = 'authenticated');

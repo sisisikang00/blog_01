@@ -30,11 +30,43 @@ export default function AdminPage() {
   const [pixabayImages, setPixabayImages] = useState<PixabayImage[]>([]);
   const [pixabayLoading, setPixabayLoading] = useState(false);
 
+  const [visitStats, setVisitStats] = useState<{
+    today: number;
+    total: number;
+    recent: Array<{ visit_date: string; count: number }>;
+  } | null>(null);
+  const [visitError, setVisitError] = useState<string | null>(null);
+  const [visitLoading, setVisitLoading] = useState(false);
+
+  async function fetchVisitStats() {
+    setVisitLoading(true);
+    setVisitError(null);
+    try {
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch("/api/visit", { headers: authHeaders });
+      const data = await res.json();
+      if (!res.ok) {
+        setVisitError(data.error || "방문자 통계를 불러오지 못했습니다.");
+      } else {
+        setVisitStats(data);
+      }
+    } catch {
+      setVisitError("방문자 통계 요청 중 오류가 발생했습니다.");
+    } finally {
+      setVisitLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getUser().then(({ data }) => {
-      setUserEmail(data.user?.email ?? null);
+      const emailFound = data.user?.email ?? null;
+      setUserEmail(emailFound);
+      if (emailFound) {
+        fetchVisitStats();
+      }
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleLogin(e: React.FormEvent) {
@@ -44,6 +76,7 @@ export default function AdminPage() {
     if (error) return setMessage(`로그인 실패: ${error.message}`);
     setUserEmail(data.user?.email ?? null);
     setMessage("");
+    fetchVisitStats();
   }
 
   async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -331,6 +364,85 @@ export default function AdminPage() {
       </form>
 
       {message && <p className="text-sm font-medium text-blue-700">{message}</p>}
+
+      {/* 글쓰기 아래 방문자 통계 영역 (관리자 전용) */}
+      <section className="mt-10 border border-[#DCE1F0] bg-white p-6">
+        <div className="flex items-center justify-between border-b border-[#DCE1F0] pb-3">
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-5 w-1.5 bg-[#172BDB]" />
+            <h2 className="text-lg font-extrabold text-[#11152F]">
+              방문자 통계
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={fetchVisitStats}
+            disabled={visitLoading}
+            className="border border-[#172BDB] bg-white px-3 py-1 text-xs font-bold text-[#172BDB] hover:bg-[#172BDB] hover:text-white disabled:opacity-50"
+          >
+            {visitLoading ? "불러오는 중..." : "새로고침"}
+          </button>
+        </div>
+
+        {visitError ? (
+          <p className="mt-4 border border-[#F6D5D4] bg-[#FFF0F0] p-3 text-xs font-medium text-[#D93B35]">
+            {visitError}
+          </p>
+        ) : visitStats ? (
+          <div className="mt-4 space-y-5">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="border border-[#DCE1F0] bg-[#F3F5FF] p-4">
+                <p className="text-xs font-bold text-[#4B5274]">오늘 방문자 (KST)</p>
+                <p className="mt-1 text-3xl font-black text-[#172BDB]">
+                  {visitStats.today.toLocaleString("ko-KR")}
+                  <span className="ml-1 text-sm font-bold text-[#4B5274]">명</span>
+                </p>
+              </div>
+              <div className="border border-[#DCE1F0] bg-[#FFF0F0] p-4">
+                <p className="text-xs font-bold text-[#4B5274]">누적 전체 방문자</p>
+                <p className="mt-1 text-3xl font-black text-[#FF625B]">
+                  {visitStats.total.toLocaleString("ko-KR")}
+                  <span className="ml-1 text-sm font-bold text-[#4B5274]">명</span>
+                </p>
+              </div>
+            </div>
+
+            {visitStats.recent.length > 0 && (
+              <div>
+                <p className="mb-2 text-xs font-bold text-[#4B5274]">
+                  최근 7일 일별 방문자
+                </p>
+                <table className="w-full border-collapse border border-[#DCE1F0] text-sm">
+                  <thead>
+                    <tr className="bg-[#F3F5FF] text-left text-xs text-[#4B5274]">
+                      <th className="border-b border-[#DCE1F0] px-3 py-2">날짜</th>
+                      <th className="border-b border-[#DCE1F0] px-3 py-2 text-right">
+                        방문자 수
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visitStats.recent.map((row) => (
+                      <tr key={row.visit_date} className="border-b border-[#DCE1F0]">
+                        <td className="px-3 py-2 font-medium text-[#11152F]">
+                          {row.visit_date}
+                        </td>
+                        <td className="px-3 py-2 text-right font-bold text-[#172BDB]">
+                          {row.count.toLocaleString("ko-KR")}명
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-4 text-xs text-[#7A81A3]">
+            방문자 통계를 불러오는 중입니다...
+          </p>
+        )}
+      </section>
     </div>
   );
 }
