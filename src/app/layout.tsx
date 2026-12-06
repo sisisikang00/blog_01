@@ -83,8 +83,7 @@ export default function RootLayout({
                 </span>
               </p>
               <p className="mt-1 text-xs text-[#4B5274]">
-                © {new Date().getFullYear()} PickleNote ({siteName}). IT·AI 툴·PC
-                오류해결·생산성 실용 노트
+                IT·AI 툴·PC 오류해결·생산성 실용 노트
               </p>
             </div>
 
@@ -107,6 +106,22 @@ export default function RootLayout({
               <a href="/sitemap.xml" className="hover:text-[#172BDB]">
                 Sitemap
               </a>
+            </div>
+          </div>
+          <div className="border-t border-[#DCE1F0]">
+            <div className="mx-auto max-w-[1320px] px-4 py-6 text-sm text-[#4B5274] sm:px-6 lg:px-8">
+              <nav aria-label="회사 및 정책 안내" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Link href="/about" className="hover:text-[#172BDB]">소개</Link>
+                <span aria-hidden="true">|</span>
+                <Link href="/privacy" className="hover:text-[#172BDB]">개인정보처리방침</Link>
+                <span aria-hidden="true">|</span>
+                <Link href="/terms" className="hover:text-[#172BDB]">이용약관</Link>
+                <span aria-hidden="true">|</span>
+                <Link href="/contact" className="hover:text-[#172BDB]">문의하기</Link>
+              </nav>
+              <p className="mt-5 border-t border-[#DCE1F0] pt-5">
+                © {new Date().getFullYear()} SISIDETAIL. All rights reserved.
+              </p>
             </div>
           </div>
         </footer>

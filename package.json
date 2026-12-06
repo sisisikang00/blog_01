@@ -8,8 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "auto-post": "npx --yes tsx scripts/auto-post.ts",
-    "auto-post:dry": "npx --yes tsx scripts/auto-post.ts --dry-run"
+    "auto-post": "tsx scripts/auto-post.ts",
+    "auto-post:dry": "tsx scripts/auto-post.ts --dry-run"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
@@ -28,6 +28,7 @@
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.5",
     "tailwindcss": "^4.1.8",
+    "tsx": "^4.23.15",
     "typescript": "^5.8.3"
   }
 }

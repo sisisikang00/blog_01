@@ -76,34 +76,31 @@ const GENERAL_IT_FALLBACK_QUERIES = [
 ];
 
 /**
- * 외부 라이브러리 없이 .env / .env.local 파일을 읽어 process.env에 주입합니다.
+ * 외부 라이브러리 없이 .env 파일을 읽어 process.env에 주입합니다.
  * 이미 환경에 설정된 값(예: GitHub Actions Secrets)은 덮어쓰지 않습니다.
  */
-function loadEnvFiles(): void {
-  const candidates = [".env.local", ".env"];
-  for (const filename of candidates) {
-    const filePath = path.join(ROOT_DIR, filename);
-    if (!fs.existsSync(filePath)) continue;
+function loadEnvFile(): void {
+  const filePath = path.join(ROOT_DIR, ".env");
+  if (!fs.existsSync(filePath)) return;
 
-    const raw = fs.readFileSync(filePath, "utf8");
-    for (const line of raw.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const eqIdx = trimmed.indexOf("=");
-      if (eqIdx < 1) continue;
+  const raw = fs.readFileSync(filePath, "utf8");
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eqIdx = trimmed.indexOf("=");
+    if (eqIdx < 1) continue;
 
-      const key = trimmed.slice(0, eqIdx).trim();
-      let val = trimmed.slice(eqIdx + 1).trim();
-      if (
-        (val.startsWith('"') && val.endsWith('"')) ||
-        (val.startsWith("'") && val.endsWith("'"))
-      ) {
-        val = val.slice(1, -1);
-      }
+    const key = trimmed.slice(0, eqIdx).trim();
+    let val = trimmed.slice(eqIdx + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
 
-      if (!process.env[key] && val) {
-        process.env[key] = val;
-      }
+    if (!process.env[key] && val) {
+      process.env[key] = val;
     }
   }
 }
@@ -593,7 +590,7 @@ async function ensureUniqueSlug(
 }
 
 async function main() {
-  loadEnvFiles();
+  loadEnvFile();
   const isDryRun = process.argv.includes("--dry-run");
 
   if (!fs.existsSync(KEYWORDS_FILE)) {

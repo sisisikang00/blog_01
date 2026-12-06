@@ -12,9 +12,27 @@ permissions:
 jobs:
   generate-and-publish-post:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    env:
+      EXAONE_API_KEY: ${{ secrets.EXAONE_API_KEY }}
+      EXAONE_BASE_URL: ${{ secrets.EXAONE_BASE_URL }}
+      EXAONE_MODEL: ${{ secrets.EXAONE_MODEL }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
     steps:
+      - name: Check required GitHub Actions secrets
+        run: |
+          missing=0
+          for name in EXAONE_API_KEY PIXABAY_API_KEY NEXT_PUBLIC_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=Missing repository secret::$name is not configured in GitHub Actions secrets"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       - name: Random delay for natural publishing time (scheduled runs only)
         if: github.event_name == 'schedule'
         run: |
@@ -35,15 +53,7 @@ jobs:
         run: npm ci
 
       - name: Generate SEO post with 4 images and publish to Supabase
-        env:
-          EXAONE_API_KEY: ${{ secrets.EXAONE_API_KEY }}
-          EXAONE_BASE_URL: ${{ secrets.EXAONE_BASE_URL }}
-          EXAONE_MODEL: ${{ secrets.EXAONE_MODEL }}
-          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-        run: npx --yes tsx scripts/auto-post.ts
+        run: npm run auto-post
 
       - name: Commit and push updated data/keywords.json
         run: |

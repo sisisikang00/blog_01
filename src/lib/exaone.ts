@@ -26,7 +26,7 @@ export async function generatePicklenoteDraft({
   const model = process.env.EXAONE_MODEL || "k-exaone_v2.5";
 
   if (!apiKey) {
-    throw new Error(".env.local 파일에 EXAONE_API_KEY가 설정되어 있지 않습니다.");
+    throw new Error(".env 파일에 EXAONE_API_KEY가 설정되어 있지 않습니다.");
   }
 
   const prompt = [
