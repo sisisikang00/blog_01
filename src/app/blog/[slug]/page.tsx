@@ -166,7 +166,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
         <AdSlot slot="article-mid" className="my-6" />
 
         {/* 본문 (H2 / H3 계층 유지) */}
-        <PostContent content={post.content} />
+        <PostContent content={post.content} hideImageUrl={post.thumbnail} />
 
         {/* 태그 목록 */}
         {post.tags && post.tags.length > 0 && (

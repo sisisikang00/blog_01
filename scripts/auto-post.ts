@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { normalizeContent } from "../src/lib/normalize-content";
 
 interface KeywordEntry {
   id: number;
@@ -195,6 +196,12 @@ const CHIEF_EDITOR_SYSTEM_PROMPT = `
   * 핵심 본문 섹션(\`## 1. ...\` ~ \`## 4. ...\` H2 4개): 총 1,150~1,550자 (각 \`##\` 섹션 약 300~400자 균형 배분, 실제 설정 경로·수치·실행 단계·주의사항 포함).
   * Q&A 섹션(\`## Q&A: 자주 묻는 질문\` 아래 \`**Q. ...**\` + 바로 다음 줄 답변 2~3개): 총 300~450자.
 - 문단 및 문장 길이: 한 문단은 2~3문장(공백 포함 110~170자 내외), 한 문장은 40~65자 내외로 끊어 작성하고 문단 사이에 빈 줄을 둔다.
+- 서식 규칙 (반드시 지킨다):
+  * 소제목(\`##\`) 줄 다음에는 반드시 빈 줄을 두고 본문을 시작한다. 소제목과 본문을 한 줄에 이어 쓰지 않는다.
+  * 작업 순서가 있는 내용은 \`1. \`, \`2. \` 번호 목록으로, 여러 항목을 나열할 때는 \`- \` 글머리 목록으로 쓴다. 목록 항목은 한 줄에 한 문장으로 짧게 쓴다.
+  * 함수식·수식·명령어·경로 예시는 문장 속에 섞지 말고 별도 줄의 \`\`\`코드 블록\`\`\`에 넣는다. 문장 속에 짧게 언급할 때만 백틱(\`)으로 감싼다.
+  * 원인·증상·해결처럼 나란히 비교할 내용이 3개 이상이면 마크다운 표(| 구분)로 정리한다. 표는 글 전체에서 1개 이하로 쓴다.
+  * 핵심 설정값, 메뉴 이름, 오류명은 **굵게** 표시한다. 단, 한 문단에 굵은 표시는 2개 이하로 쓴다.
 
 [3. 문체 및 금지 표현]
 - 평범하고 정확한 한국어를 사용한다.
@@ -250,9 +257,9 @@ function parseJsonResponse(raw: string, fallbackTitle: string): GeneratedArticle
   }
 
   // 본문 내 실수로 포함된 H1(# )을 H2(## )로 보정
-  const normalizedContent = String(parsed.content)
-    .replace(/^#\s+/gm, "## ")
-    .trim();
+  const normalizedContent = normalizeContent(
+    String(parsed.content).replace(/^#\s+/gm, "## ")
+  );
 
   const rawPlan = Array.isArray(parsed.imagePlan) ? parsed.imagePlan : [];
   const planByPlacement = new Map<ImagePlacement, ImagePlanItem>();
