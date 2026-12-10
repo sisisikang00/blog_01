@@ -148,12 +148,17 @@ export function PostContent({
         }
         if (trimmed.startsWith("## ") || trimmed.startsWith("# ")) {
           return (
-            <h2
-              key={idx}
-              className="border-b border-[#DCE1F0] pb-2 pt-6 text-xl font-extrabold text-[#11152F]"
-            >
-              {trimmed.replace(/^#{1,2}\s+/, "")}
-            </h2>
+            <div key={idx} className="pt-8">
+              <h2
+                className="pb-2.5 pl-3 text-2xl font-extrabold text-[#11152F]"
+                style={{
+                  borderLeft: "5px solid #172BDB",
+                  borderBottom: "2px solid #11152F",
+                }}
+              >
+                {trimmed.replace(/^#{1,2}\s+/, "")}
+              </h2>
+            </div>
           );
         }
 
