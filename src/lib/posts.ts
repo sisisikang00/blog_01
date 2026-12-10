@@ -1,5 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 
+/** 이 사이트(피클노트)의 글만 보여 주기 위한 구분값. 같은 DB를 쓰는 다른 블로그(시트픽스 등)와 분리합니다. */
+export const SITE_ID = "picklenote";
+
 export interface Post {
   id: string;
   slug: string;
@@ -12,6 +15,7 @@ export interface Post {
   published: boolean;
   created_at: string;
   updated_at: string;
+  site_id?: string;
 }
 
 export function getPublicSupabase() {
@@ -28,6 +32,7 @@ export async function getPublishedPosts(): Promise<Post[]> {
   const { data, error } = await supabase
     .from("posts")
     .select("*")
+    .eq("site_id", SITE_ID)
     .eq("published", true)
     .order("created_at", { ascending: false });
 
@@ -42,6 +47,7 @@ export async function getPostsByCategory(category: string): Promise<Post[]> {
   const { data, error } = await supabase
     .from("posts")
     .select("*")
+    .eq("site_id", SITE_ID)
     .eq("published", true)
     .eq("category", category)
     .order("created_at", { ascending: false });
@@ -58,6 +64,7 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
     .from("posts")
     .select("*")
     .eq("slug", slug)
+    .eq("site_id", SITE_ID)
     .eq("published", true)
     .maybeSingle();
 
@@ -89,6 +96,7 @@ export async function getPopularPosts(limit: number = 3): Promise<Post[]> {
   const { data, error } = await supabase
     .from("posts")
     .select("*")
+    .eq("site_id", SITE_ID)
     .eq("published", true)
     .order("created_at", { ascending: false })
     .limit(limit);
