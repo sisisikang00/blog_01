@@ -10,18 +10,10 @@ interface KeywordEntry {
   status: "pending" | "done";
 }
 
-type ImagePlacement =
-  | "before_h2_1"
-  | "before_h2_2"
-  | "before_h2_3"
-  | "before_h2_4";
+type ImagePlacement = "before_h2_1";
 
-const REQUIRED_PLACEMENTS: ImagePlacement[] = [
-  "before_h2_1",
-  "before_h2_2",
-  "before_h2_3",
-  "before_h2_4",
-];
+// 사진은 글 전체를 대표하는 1장만 사용합니다. (도입부 바로 아래, 첫 번째 H2 위)
+const REQUIRED_PLACEMENTS: ImagePlacement[] = ["before_h2_1"];
 
 interface ImagePlanItem {
   placement: ImagePlacement;
@@ -209,11 +201,11 @@ const CHIEF_EDITOR_SYSTEM_PROMPT = `
 - 아래 과장·상투 수식어는 문맥상 꼭 필요한 경우가 아니면 쓰지 않는다:
   일품, 훌륭한, 탁월한, 뛰어난, 우수한, 독보적인, 완벽한, 최적의, 이상적인, 제격인, 손색없는, 남다른, 만족감, 활용성, 실용성, 편의성, 기능성, 안정성, 효율성, 완성도, 라인업, 군더더기, 감각적인, 세련된, 고급스러운, 매력적인, 돋보이는, 조화로운, 은은한, 풍부한.
 
-[4. 사진 기획 (imagePlan — 반드시 4개 반환)]
-- 핵심 단락 4개(\`## 1.\`, \`## 2.\`, \`## 3.\`, \`## 4.\`)의 각 소제목 **바로 위**에 1장씩 넣을 수 있도록 정확히 4개 항목을 JSON 배열로 반환한다.
-- 각 항목은 아래 필드를 가진다:
-  * placement: 순서대로 "before_h2_1", "before_h2_2", "before_h2_3", "before_h2_4"
-  * query: Pixabay 검색용 서로 다른 영문 키워드 1~3단어 (4개 모두 겹치지 않게 작성)
+[4. 사진 기획 (imagePlan — 반드시 1개만 반환)]
+- 글 전체를 대표하는 사진 1장만 도입부 바로 아래(첫 \`## 1.\` 위)에 넣는다. 소제목마다 사진을 넣지 않는다.
+- 항목은 아래 필드를 가진다:
+  * placement: "before_h2_1" 고정
+  * query: Pixabay 검색용 영문 키워드 1~3단어. 글의 핵심 주제와 직접 어울리는 평범한 업무 장면이 나오도록 고른다.
   * alt: 구글 SEO용 구체적 한국어 대체 텍스트 ("이미지", "사진" 같은 뭉뚱그린 단어 금지)
 
 ${REFERENCE_STYLE_SAMPLE}
@@ -227,10 +219,7 @@ ${REFERENCE_STYLE_SAMPLE}
   "tags": ["태그1", "태그2", "태그3", "태그4"],
   "content": "마크다운 본문 (줄바꿈은 \\n 사용, 본문에 이미지 마크다운은 넣지 말 것)",
   "imagePlan": [
-    { "placement": "before_h2_1", "query": "english keyword 1", "alt": "구체적 한국어 설명 1" },
-    { "placement": "before_h2_2", "query": "english keyword 2", "alt": "구체적 한국어 설명 2" },
-    { "placement": "before_h2_3", "query": "english keyword 3", "alt": "구체적 한국어 설명 3" },
-    { "placement": "before_h2_4", "query": "english keyword 4", "alt": "구체적 한국어 설명 4" }
+    { "placement": "before_h2_1", "query": "english keyword", "alt": "구체적 한국어 설명" }
   ]
 }
 `.trim();
@@ -280,17 +269,17 @@ function parseJsonResponse(raw: string, fallbackTitle: string): GeneratedArticle
       alt:
         typeof item.alt === "string" && item.alt.trim()
           ? item.alt.trim()
-          : `${fallbackTitle} 핵심 설정 안내 화면 ${i + 1}`,
+          : `${fallbackTitle} 핵심 설정 안내 화면`,
     });
   }
 
-  // 정확히 4개(before_h2_1 ~ before_h2_4) 보장
+  // 대표 사진 1장(before_h2_1) 보장
   const imagePlan: ImagePlanItem[] = REQUIRED_PLACEMENTS.map(
     (placement, idx) =>
       planByPlacement.get(placement) ?? {
         placement,
         query: GENERAL_IT_FALLBACK_QUERIES[idx],
-        alt: `${String(parsed.title).trim()} 단계별 실무 설정 화면 ${idx + 1}`,
+        alt: `${String(parsed.title).trim()} 실무 설정 화면`,
       }
   );
 
@@ -326,7 +315,7 @@ async function generateArticleWithExaone(
   const userPrompt = [
     `카테고리: ${entry.category}`,
     `핵심 타깃 키워드: ${entry.keyword}`,
-    "위 키워드로 픽클노트 수석 에디터 기준에 맞춘 완성된 블로그 글과 imagePlan(정확히 4개)을 JSON으로 작성해 주세요.",
+    "위 키워드로 픽클노트 수석 에디터 기준에 맞춘 완성된 블로그 글과 imagePlan(정확히 1개)을 JSON으로 작성해 주세요.",
     "본문은 도입부 + ## 1. ~ ## 4. (H2 4개) + ## Q&A: 자주 묻는 질문 (**Q. ...** + 다음 줄 답변 2~3개) 구조를 반드시 지키고, 순수 텍스트 공백 포함 1,800~2,300자(최소 1,700자 이상, 최대 2,400자 이하)로 맞춰 주세요.",
   ].join("\n");
 
@@ -525,58 +514,24 @@ function sanitizeAlt(alt: string, fallbackTitle: string): string {
 }
 
 /**
- * 본문 마크다운에서 ## 1., ## 2., ## 3., ## 4. 각 소제목 줄 바로 위에
- * 해당 순서의 ![구체적 alt 설명](이미지_URL) 마크다운을 1장씩 총 4장 삽입합니다.
+ * 대표 사진 1장을 도입부 바로 아래, 첫 번째 H2 소제목 줄 바로 위에 삽입합니다.
+ * 소제목마다 사진을 끼우지 않습니다.
  */
 function injectImagesBeforeH2(
   content: string,
   images: ResolvedImage[],
   title: string
 ): string {
-  if (images.length === 0) return content;
+  const img = images[0];
+  if (!img) return content;
 
   const lines = content.split("\n");
-  const numberedH2Indices: number[] = [];
-  const allH2Indices: number[] = [];
+  const firstH2Index = lines.findIndex(
+    (line) => /^##\s+/.test(line.trim()) && !/^##\s*Q&A/i.test(line.trim())
+  );
 
-  for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i].trim();
-    if (/^##\s+[1-4]\.\s*/.test(trimmed)) {
-      numberedH2Indices.push(i);
-    }
-    if (/^##\s+/.test(trimmed) && !/^##\s*Q&A/i.test(trimmed)) {
-      allH2Indices.push(i);
-    }
-  }
-
-  const targetH2Indices =
-    numberedH2Indices.length >= 4 ? numberedH2Indices : allH2Indices;
-
-  const imageByPlacement = new Map<ImagePlacement, ResolvedImage>();
-  for (const img of images) {
-    imageByPlacement.set(img.placement, img);
-  }
-
-  const insertions: Array<{ lineIndex: number; markdown: string }> = [];
-
-  for (let idx = 0; idx < REQUIRED_PLACEMENTS.length; idx++) {
-    const placement = REQUIRED_PLACEMENTS[idx];
-    const img = imageByPlacement.get(placement);
-    if (!img) continue;
-
-    const targetLine = targetH2Indices[idx];
-    const markdown = `\n![${sanitizeAlt(img.alt, title)}](${img.url})\n`;
-    insertions.push({
-      lineIndex: targetLine !== undefined ? targetLine : lines.length,
-      markdown,
-    });
-  }
-
-  // 뒤쪽 줄부터 삽입해 앞선 줄 인덱스가 밀리지 않게 처리
-  insertions.sort((a, b) => b.lineIndex - a.lineIndex);
-  for (const ins of insertions) {
-    lines.splice(ins.lineIndex, 0, ins.markdown);
-  }
+  const markdown = `\n![${sanitizeAlt(img.alt, title)}](${img.url})\n`;
+  lines.splice(firstH2Index >= 0 ? firstH2Index : lines.length, 0, markdown);
 
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
@@ -619,7 +574,7 @@ async function main() {
     `[auto-post] 선택된 키워드 (#${target.id}): [${target.category} -> ${categorySlug}] ${target.keyword}`
   );
 
-  // 1. EXAONE으로 SEO/애드센스 최적화 글 + imagePlan(4장) 생성
+  // 1. EXAONE으로 SEO/애드센스 최적화 글 + imagePlan(1장) 생성
   console.log("[auto-post] EXAONE API로 블로그 글 생성 중...");
   const article = await generateArticleWithExaone(target);
   console.log(
@@ -656,7 +611,7 @@ async function main() {
     );
   }
 
-  // 3. Pixabay 이미지 4장 확보 (중복 제거 + 가로형 우선 + IT 대체어 재검색) + Supabase Storage 업로드
+  // 3. Pixabay 대표 이미지 1장 확보 + Supabase Storage 업로드
   const usedIds = new Set<number>();
   const usedUrls = new Set<string>();
   const resolvedImages: ResolvedImage[] = [];
@@ -689,10 +644,10 @@ async function main() {
 
   console.log(`[auto-post] Pixabay 이미지 확보 완료: 총 ${resolvedImages.length}장`);
 
-  // 1번째 이미지는 대표 썸네일 컬럼에도 함께 저장
+  // 같은 사진을 대표 썸네일 컬럼에도 함께 저장
   const thumbnailUrl = resolvedImages[0]?.url ?? null;
 
-  // ## 1. ~ ## 4. 각 소제목 바로 위에 1장씩 총 4장 삽입
+  // 도입부 바로 아래(첫 번째 ## 소제목 위)에 대표 사진 1장 삽입
   const finalContent = injectImagesBeforeH2(
     article.content,
     resolvedImages,
