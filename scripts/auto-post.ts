@@ -69,6 +69,69 @@ const GENERAL_IT_FALLBACK_QUERIES = [
 ];
 
 /**
+ * Pixabay 사진이 글 주제(IT/업무)와 무관한 손·사람·풍경 사진으로 들어가는 문제를 막는 필터.
+ * - 태그에 손/사람/풍경 단어가 있으면 제외
+ * - 태그에 업무 관련 단어가 하나도 없으면 제외
+ */
+const BLOCKED_TAG_WORDS = [
+  "hand", "hands", "finger", "fingers", "people", "person", "man", "men", "woman",
+  "women", "girl", "boy", "face", "child", "children", "pointing", "holding",
+  "portrait", "couple", "team", "meeting", "smile", "smiling", "student", "businessman",
+  "businesswoman", "employee", "worker", "typing", "writing",
+  "mountain", "mountains", "castle", "landscape", "nature", "sky", "forest", "beach",
+  "sea", "ocean", "lake", "river", "sunset", "sunrise", "flower", "flowers", "animal",
+  "bird", "cat", "dog", "skyline", "architecture", "travel", "tourism", "holiday",
+  "vacation", "snow", "winter", "autumn", "tree", "trees", "field", "garden", "food",
+  "fashion", "wedding", "baby", "car", "road", "bridge", "church", "temple", "village",
+  "alps", "waterfall", "cloud", "clouds", "fog", "sunlight", "meadow", "farm", "horse",
+  "wine", "coffee", "cake", "fruit", "bikini", "nude", "model",
+];
+
+const ALLOWED_TAG_WORDS = [
+  "laptop", "computer", "office", "desk", "keyboard", "monitor", "screen", "spreadsheet",
+  "data", "chart", "business", "work", "workspace", "technology", "notebook", "analysis",
+  "analytics", "finance", "coding", "code", "software", "mouse", "calculator", "graph",
+  "statistics", "document", "table", "internet", "web", "digital", "programming",
+  "developer", "report", "accounting", "tablet", "network", "database", "startup",
+];
+
+function isRelevantWorkPhoto(tags: string | undefined): boolean {
+  if (!tags) return false;
+  const tokens = tags
+    .toLowerCase()
+    .split(/[,\s]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (tokens.some((t) => BLOCKED_TAG_WORDS.includes(t))) return false;
+  return tokens.some((t) => ALLOWED_TAG_WORDS.includes(t));
+}
+
+/** 검색어에 업무 관련 단어가 없으면 laptop을 붙여서 엉뚱한 결과가 나오지 않게 한다. */
+function toSafeQuery(query: string): string {
+  const q = query
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!q) return "office laptop";
+  const words = q.split(" ");
+  if (words.some((w) => ALLOWED_TAG_WORDS.includes(w))) return q;
+  return `${words.slice(0, 2).join(" ")} laptop`;
+}
+
+const FAKE_SCREEN_PATTERN =
+  /(화면|스크린샷|캡처|메뉴|대화상자|대화 상자|창이|설정 창|결과 화면|단계별|표시된)/;
+
+/** 사진은 실제 화면이 아니므로, 화면을 보여 주는 것처럼 쓴 alt는 주제 기반의 중립 문구로 바꾼다. */
+function neutralAlt(alt: string, title: string): string {
+  const cleaned = (alt || "").replace(/\s+/g, " ").trim();
+  if (!cleaned || FAKE_SCREEN_PATTERN.test(cleaned)) {
+    return `${title} 작업을 하는 업무 환경`;
+  }
+  return cleaned;
+}
+
+/**
  * 외부 라이브러리 없이 .env 파일을 읽어 process.env에 주입합니다.
  * 이미 환경에 설정된 값(예: GitHub Actions Secrets)은 덮어쓰지 않습니다.
  */
@@ -205,8 +268,8 @@ const CHIEF_EDITOR_SYSTEM_PROMPT = `
 - 글 전체를 대표하는 사진 1장만 도입부 바로 아래(첫 \`## 1.\` 위)에 넣는다. 소제목마다 사진을 넣지 않는다.
 - 항목은 아래 필드를 가진다:
   * placement: "before_h2_1" 고정
-  * query: Pixabay 검색용 영문 키워드 1~3단어. 글의 핵심 주제와 직접 어울리는 평범한 업무 장면이 나오도록 고른다.
-  * alt: 구글 SEO용 구체적 한국어 대체 텍스트 ("이미지", "사진" 같은 뭉뚱그린 단어 금지)
+  * query: Pixabay 검색용 영문 키워드 1~3단어. 노트북·모니터·키보드·책상·차트처럼 사물 중심으로 고르고, 손·사람·얼굴이 나오는 단어(hand, people, man, woman, typing 등)는 쓰지 않는다. (예: "laptop desk", "office desk monitor")
+  * alt: 사진은 실제 화면이 아니라 분위기용 업무 환경 사진이다. 화면·메뉴·결과를 보여 주는 것처럼 쓰지 말고, 글 주제를 담은 중립적인 한국어 문구로 쓴다. ("이미지", "사진" 같은 뭉뚱그린 단어 금지)
 
 ${REFERENCE_STYLE_SAMPLE}
 
@@ -269,17 +332,17 @@ function parseJsonResponse(raw: string, fallbackTitle: string): GeneratedArticle
       alt:
         typeof item.alt === "string" && item.alt.trim()
           ? item.alt.trim()
-          : `${fallbackTitle} 핵심 설정 안내 화면`,
+          : `${fallbackTitle} 작업을 하는 업무 환경`,
     });
   }
 
-  // 대표 사진 1장(before_h2_1) 보장
+  // 대표 사진 1장(before_h2_1) 계획 보장
   const imagePlan: ImagePlanItem[] = REQUIRED_PLACEMENTS.map(
     (placement, idx) =>
       planByPlacement.get(placement) ?? {
         placement,
         query: GENERAL_IT_FALLBACK_QUERIES[idx],
-        alt: `${String(parsed.title).trim()} 실무 설정 화면`,
+        alt: `${String(parsed.title).trim()} 작업을 하는 업무 환경`,
       }
   );
 
@@ -359,7 +422,10 @@ async function generateArticleWithExaone(
   return parseJsonResponse(rawText, entry.keyword);
 }
 
-async function fetchPixabayHits(query: string): Promise<PixabayHit[]> {
+async function fetchPixabayHits(
+  query: string,
+  category?: string
+): Promise<PixabayHit[]> {
   const apiKey = process.env.PIXABAY_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("PIXABAY_API_KEY 환경변수가 설정되어 있지 않습니다.");
@@ -371,8 +437,9 @@ async function fetchPixabayHits(query: string): Promise<PixabayHit[]> {
     image_type: "photo",
     orientation: "horizontal",
     safesearch: "true",
-    per_page: "15",
+    per_page: "30",
   });
+  if (category) params.set("category", category);
 
   const res = await fetch(`https://pixabay.com/api/?${params.toString()}`);
   if (!res.ok) {
@@ -402,28 +469,35 @@ async function pickUniquePixabayImage(
   ].filter((q, idx, arr) => q.length > 0 && arr.indexOf(q) === idx);
 
   for (const q of queriesToTry) {
-    try {
-      const hits = await fetchPixabayHits(q);
-      // 가로형 구도 우선 정렬
-      const sorted = [...hits].sort((a, b) => {
-        const aWide = a.imageWidth >= a.imageHeight ? 1 : 0;
-        const bWide = b.imageWidth >= b.imageHeight ? 1 : 0;
-        return bWide - aWide;
-      });
+    const safeQuery = toSafeQuery(q);
 
-      for (const hit of sorted) {
-        const candidateUrl = hit.largeImageURL || hit.webformatURL;
-        if (!candidateUrl) continue;
-        if (usedIds.has(hit.id) || usedUrls.has(candidateUrl)) continue;
-        usedIds.add(hit.id);
-        usedUrls.add(candidateUrl);
-        return hit;
+    // 컴퓨터 카테고리를 먼저 보고, 없으면 전체 카테고리에서 찾는다.
+    for (const category of ["computer", undefined]) {
+      try {
+        const hits = (await fetchPixabayHits(safeQuery, category)).filter(
+          (hit) => isRelevantWorkPhoto(hit.tags)
+        );
+        // 가로형 구도 우선 정렬
+        const sorted = [...hits].sort((a, b) => {
+          const aWide = a.imageWidth >= a.imageHeight ? 1 : 0;
+          const bWide = b.imageWidth >= b.imageHeight ? 1 : 0;
+          return bWide - aWide;
+        });
+
+        for (const hit of sorted) {
+          const candidateUrl = hit.largeImageURL || hit.webformatURL;
+          if (!candidateUrl) continue;
+          if (usedIds.has(hit.id) || usedUrls.has(candidateUrl)) continue;
+          usedIds.add(hit.id);
+          usedUrls.add(candidateUrl);
+          return hit;
+        }
+      } catch (err) {
+        console.warn(
+          `[pixabay] "${safeQuery}" 검색 실패:`,
+          err instanceof Error ? err.message : err
+        );
       }
-    } catch (err) {
-      console.warn(
-        `[pixabay] "${q}" 검색 실패:`,
-        err instanceof Error ? err.message : err
-      );
     }
   }
 
@@ -510,7 +584,7 @@ function sanitizeAlt(alt: string, fallbackTitle: string): string {
     .replace(/[\[\]()\r\n]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return cleaned || `${fallbackTitle} 관련 실무 설정 화면`;
+  return cleaned || `${fallbackTitle} 작업을 하는 업무 환경`;
 }
 
 /**
@@ -612,6 +686,7 @@ async function main() {
   }
 
   // 3. Pixabay 대표 이미지 1장 확보 + Supabase Storage 업로드
+  //    글과 어울리는 사진이 없으면 엉뚱한 사진을 넣지 않고 사진 없이 발행한다.
   const usedIds = new Set<number>();
   const usedUrls = new Set<string>();
   const resolvedImages: ResolvedImage[] = [];
@@ -621,7 +696,7 @@ async function main() {
     const hit = await pickUniquePixabayImage(plan.query, usedIds, usedUrls, i);
     if (!hit) {
       console.warn(
-        `[pixabay] ${plan.placement} ("${plan.query}") 이미지 확보 실패`
+        `[pixabay] ${plan.placement} ("${plan.query}") 조건에 맞는 사진을 찾지 못해 사진 없이 발행합니다.`
       );
       continue;
     }
@@ -638,7 +713,7 @@ async function main() {
     resolvedImages.push({
       placement: plan.placement,
       url: finalUrl,
-      alt: plan.alt,
+      alt: neutralAlt(plan.alt, article.title),
     });
   }
 
