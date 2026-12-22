@@ -1,5 +1,7 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { pickFigure, renderFigure } from "./figure";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { normalizeContent } from "../src/lib/normalize-content";
 
@@ -10,36 +12,15 @@ interface KeywordEntry {
   status: "pending" | "done";
 }
 
-type ImagePlacement = "before_h2_1";
-
-// 사진은 글 전체를 대표하는 1장만 사용합니다. (도입부 바로 아래, 첫 번째 H2 위)
-const REQUIRED_PLACEMENTS: ImagePlacement[] = ["before_h2_1"];
-
-interface ImagePlanItem {
-  placement: ImagePlacement;
-  query: string;
-  alt: string;
-}
-
 interface GeneratedArticle {
   title: string;
   metaDescription: string;
   tags: string[];
   content: string;
-  imagePlan: ImagePlanItem[];
-}
-
-interface PixabayHit {
-  id: number;
-  imageWidth: number;
-  imageHeight: number;
-  webformatURL: string;
-  largeImageURL: string;
-  tags: string;
+  figure: unknown;
 }
 
 interface ResolvedImage {
-  placement: ImagePlacement;
   url: string;
   alt: string;
 }
@@ -56,80 +37,6 @@ const CATEGORY_SLUG_MAP: Record<string, string> = {
   "pc-troubleshoot": "pc-troubleshoot",
   "software-tips": "software-tips",
 };
-
-const GENERAL_IT_FALLBACK_QUERIES = [
-  "laptop workspace desk",
-  "computer monitor office",
-  "keyboard software screen",
-  "modern office desk technology",
-  "coding laptop desk",
-  "digital workflow computer",
-  "minimal desk monitor",
-  "notebook laptop work",
-];
-
-/**
- * Pixabay 사진이 글 주제(IT/업무)와 무관한 손·사람·풍경 사진으로 들어가는 문제를 막는 필터.
- * - 태그에 손/사람/풍경 단어가 있으면 제외
- * - 태그에 업무 관련 단어가 하나도 없으면 제외
- */
-const BLOCKED_TAG_WORDS = [
-  "hand", "hands", "finger", "fingers", "people", "person", "man", "men", "woman",
-  "women", "girl", "boy", "face", "child", "children", "pointing", "holding",
-  "portrait", "couple", "team", "meeting", "smile", "smiling", "student", "businessman",
-  "businesswoman", "employee", "worker", "typing", "writing",
-  "mountain", "mountains", "castle", "landscape", "nature", "sky", "forest", "beach",
-  "sea", "ocean", "lake", "river", "sunset", "sunrise", "flower", "flowers", "animal",
-  "bird", "cat", "dog", "skyline", "architecture", "travel", "tourism", "holiday",
-  "vacation", "snow", "winter", "autumn", "tree", "trees", "field", "garden", "food",
-  "fashion", "wedding", "baby", "car", "road", "bridge", "church", "temple", "village",
-  "alps", "waterfall", "cloud", "clouds", "fog", "sunlight", "meadow", "farm", "horse",
-  "wine", "coffee", "cake", "fruit", "bikini", "nude", "model",
-];
-
-const ALLOWED_TAG_WORDS = [
-  "laptop", "computer", "office", "desk", "keyboard", "monitor", "screen", "spreadsheet",
-  "data", "chart", "business", "work", "workspace", "technology", "notebook", "analysis",
-  "analytics", "finance", "coding", "code", "software", "mouse", "calculator", "graph",
-  "statistics", "document", "table", "internet", "web", "digital", "programming",
-  "developer", "report", "accounting", "tablet", "network", "database", "startup",
-];
-
-function isRelevantWorkPhoto(tags: string | undefined): boolean {
-  if (!tags) return false;
-  const tokens = tags
-    .toLowerCase()
-    .split(/[,\s]+/)
-    .map((t) => t.trim())
-    .filter(Boolean);
-  if (tokens.some((t) => BLOCKED_TAG_WORDS.includes(t))) return false;
-  return tokens.some((t) => ALLOWED_TAG_WORDS.includes(t));
-}
-
-/** 검색어에 업무 관련 단어가 없으면 laptop을 붙여서 엉뚱한 결과가 나오지 않게 한다. */
-function toSafeQuery(query: string): string {
-  const q = query
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!q) return "office laptop";
-  const words = q.split(" ");
-  if (words.some((w) => ALLOWED_TAG_WORDS.includes(w))) return q;
-  return `${words.slice(0, 2).join(" ")} laptop`;
-}
-
-const FAKE_SCREEN_PATTERN =
-  /(화면|스크린샷|캡처|메뉴|대화상자|대화 상자|창이|설정 창|결과 화면|단계별|표시된)/;
-
-/** 사진은 실제 화면이 아니므로, 화면을 보여 주는 것처럼 쓴 alt는 주제 기반의 중립 문구로 바꾼다. */
-function neutralAlt(alt: string, title: string): string {
-  const cleaned = (alt || "").replace(/\s+/g, " ").trim();
-  if (!cleaned || FAKE_SCREEN_PATTERN.test(cleaned)) {
-    return `${title} 작업을 하는 업무 환경`;
-  }
-  return cleaned;
-}
 
 /**
  * 외부 라이브러리 없이 .env 파일을 읽어 process.env에 주입합니다.
@@ -260,16 +167,20 @@ const CHIEF_EDITOR_SYSTEM_PROMPT = `
 
 [3. 문체 및 금지 표현]
 - 평범하고 정확한 한국어를 사용한다.
+- 확실하지 않은 메뉴 이름, 단축키, 버전별 차이는 단정하지 않는다. 수식은 인수 개수와 참조 범위의 열 수가 맞는지 확인하고 쓴다.
+- 직접 써 봤다는 식의 경험담, 효과 보장, 근거 없는 수치는 쓰지 않는다.
 - 보고서체·홍보문·번역투(~할 수 있습니다, ~를 통해, ~에 있어, ~한 모습이었어요, ~할 수 있었어요) 반복을 금지한다.
 - 아래 과장·상투 수식어는 문맥상 꼭 필요한 경우가 아니면 쓰지 않는다:
   일품, 훌륭한, 탁월한, 뛰어난, 우수한, 독보적인, 완벽한, 최적의, 이상적인, 제격인, 손색없는, 남다른, 만족감, 활용성, 실용성, 편의성, 기능성, 안정성, 효율성, 완성도, 라인업, 군더더기, 감각적인, 세련된, 고급스러운, 매력적인, 돋보이는, 조화로운, 은은한, 풍부한.
 
-[4. 사진 기획 (imagePlan — 반드시 1개만 반환)]
-- 글 전체를 대표하는 사진 1장만 도입부 바로 아래(첫 \`## 1.\` 위)에 넣는다. 소제목마다 사진을 넣지 않는다.
-- 항목은 아래 필드를 가진다:
-  * placement: "before_h2_1" 고정
-  * query: Pixabay 검색용 영문 키워드 1~3단어. 노트북·모니터·키보드·책상·차트처럼 사물 중심으로 고르고, 손·사람·얼굴이 나오는 단어(hand, people, man, woman, typing 등)는 쓰지 않는다. (예: "laptop desk", "office desk monitor")
-  * alt: 사진은 실제 화면이 아니라 분위기용 업무 환경 사진이다. 화면·메뉴·결과를 보여 주는 것처럼 쓰지 말고, 글 주제를 담은 중립적인 한국어 문구로 쓴다. ("이미지", "사진" 같은 뭉뚱그린 단어 금지)
+[4. 설명 그림(figure, 반드시 1개)]
+- 사진은 쓰지 않는다. 글의 핵심을 한눈에 보여 주는 그림의 내용만 정하면 프로그램이 그려서 첫 \`## 1.\` 위에 넣는다.
+- 본문에 실제로 쓴 내용만 넣고, 본문에 없는 수치·메뉴·수식을 새로 만들지 않는다. 수식과 메뉴 이름은 본문과 똑같이 쓴다.
+- 세 종류 중 글에 가장 맞는 하나를 고른다:
+  1) 순서를 설명하는 글: { "type": "steps", "title": "32자 이내", "steps": [{ "title": "34자 이내", "detail": "60자 이내" }] } (3~5개)
+  2) 둘을 비교하는 글: { "type": "compare", "title": "32자 이내", "left": { "title": "22자 이내", "items": ["42자 이내"] }, "right": { "title": "22자 이내", "items": ["42자 이내"] } } (items 2~4개)
+  3) 표의 전후를 보여 주는 글: { "type": "grid", "title": "32자 이내", "panels": [{ "title": "24자 이내", "rows": [["머리글", "머리글"], ["값", "값"]], "bad": ["B2"], "good": [], "note": "짧은 설명" }] } (panels 1~2개, rows 2~6줄, 열 4개 이하, 셀 값은 12자 이내, bad는 문제가 있는 셀 주소, good은 고쳐진 셀 주소)
+- 글자 수 제한을 넘기지 않는다. 메뉴, 단축키, 수식은 백틱(\`)으로 감싼다.
 
 ${REFERENCE_STYLE_SAMPLE}
 
@@ -281,13 +192,11 @@ ${REFERENCE_STYLE_SAMPLE}
   "metaDescription": "string",
   "tags": ["태그1", "태그2", "태그3", "태그4"],
   "content": "마크다운 본문 (줄바꿈은 \\n 사용, 본문에 이미지 마크다운은 넣지 말 것)",
-  "imagePlan": [
-    { "placement": "before_h2_1", "query": "english keyword", "alt": "구체적 한국어 설명" }
-  ]
+  "figure": { "type": "steps | compare | grid", "title": "..." }
 }
 `.trim();
 
-function parseJsonResponse(raw: string, fallbackTitle: string): GeneratedArticle {
+function parseJsonResponse(raw: string): GeneratedArticle {
   const cleaned = raw
     .trim()
     .replace(/^```json\s*/i, "")
@@ -313,39 +222,6 @@ function parseJsonResponse(raw: string, fallbackTitle: string): GeneratedArticle
     String(parsed.content).replace(/^#\s+/gm, "## ")
   );
 
-  const rawPlan = Array.isArray(parsed.imagePlan) ? parsed.imagePlan : [];
-  const planByPlacement = new Map<ImagePlacement, ImagePlanItem>();
-
-  for (let i = 0; i < rawPlan.length; i++) {
-    const item = rawPlan[i];
-    if (!item || typeof item.query !== "string" || !item.query.trim()) continue;
-    const placement = REQUIRED_PLACEMENTS.includes(
-      item.placement as ImagePlacement
-    )
-      ? (item.placement as ImagePlacement)
-      : REQUIRED_PLACEMENTS[i];
-    if (!placement || planByPlacement.has(placement)) continue;
-
-    planByPlacement.set(placement, {
-      placement,
-      query: item.query.trim(),
-      alt:
-        typeof item.alt === "string" && item.alt.trim()
-          ? item.alt.trim()
-          : `${fallbackTitle} 작업을 하는 업무 환경`,
-    });
-  }
-
-  // 대표 사진 1장(before_h2_1) 계획 보장
-  const imagePlan: ImagePlanItem[] = REQUIRED_PLACEMENTS.map(
-    (placement, idx) =>
-      planByPlacement.get(placement) ?? {
-        placement,
-        query: GENERAL_IT_FALLBACK_QUERIES[idx],
-        alt: `${String(parsed.title).trim()} 작업을 하는 업무 환경`,
-      }
-  );
-
   return {
     title: String(parsed.title).trim(),
     metaDescription:
@@ -358,7 +234,7 @@ function parseJsonResponse(raw: string, fallbackTitle: string): GeneratedArticle
           .slice(0, 6)
       : [],
     content: normalizedContent,
-    imagePlan,
+    figure: parsed.figure,
   };
 }
 
@@ -378,7 +254,7 @@ async function generateArticleWithExaone(
   const userPrompt = [
     `카테고리: ${entry.category}`,
     `핵심 타깃 키워드: ${entry.keyword}`,
-    "위 키워드로 픽클노트 수석 에디터 기준에 맞춘 완성된 블로그 글과 imagePlan(정확히 1개)을 JSON으로 작성해 주세요.",
+    "위 키워드로 픽클노트 수석 에디터 기준에 맞춘 완성된 블로그 글과 figure(정확히 1개)을 JSON으로 작성해 주세요.",
     "본문은 도입부 + ## 1. ~ ## 4. (H2 4개) + ## Q&A: 자주 묻는 질문 (**Q. ...** + 다음 줄 답변 2~3개) 구조를 반드시 지키고, 순수 텍스트 공백 포함 1,800~2,300자(최소 1,700자 이상, 최대 2,400자 이하)로 맞춰 주세요.",
   ].join("\n");
 
@@ -419,89 +295,7 @@ async function generateArticleWithExaone(
     );
   }
 
-  return parseJsonResponse(rawText, entry.keyword);
-}
-
-async function fetchPixabayHits(
-  query: string,
-  category?: string
-): Promise<PixabayHit[]> {
-  const apiKey = process.env.PIXABAY_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error("PIXABAY_API_KEY 환경변수가 설정되어 있지 않습니다.");
-  }
-
-  const params = new URLSearchParams({
-    key: apiKey,
-    q: query.trim(),
-    image_type: "photo",
-    orientation: "horizontal",
-    safesearch: "true",
-    per_page: "30",
-  });
-  if (category) params.set("category", category);
-
-  const res = await fetch(`https://pixabay.com/api/?${params.toString()}`);
-  if (!res.ok) {
-    throw new Error(`Pixabay API 호출 실패 (HTTP ${res.status})`);
-  }
-
-  const data = (await res.json()) as { hits?: PixabayHit[] };
-  return data.hits ?? [];
-}
-
-async function pickUniquePixabayImage(
-  query: string,
-  usedIds: Set<number>,
-  usedUrls: Set<string>,
-  fallbackStartIdx: number
-): Promise<PixabayHit | null> {
-  const rotatedFallbacks = [
-    ...GENERAL_IT_FALLBACK_QUERIES.slice(fallbackStartIdx),
-    ...GENERAL_IT_FALLBACK_QUERIES.slice(0, fallbackStartIdx),
-  ];
-
-  const queriesToTry = [
-    query.trim(),
-    query.trim().split(/\s+/).slice(0, 2).join(" "),
-    query.trim().split(/\s+/)[0] || "",
-    ...rotatedFallbacks,
-  ].filter((q, idx, arr) => q.length > 0 && arr.indexOf(q) === idx);
-
-  for (const q of queriesToTry) {
-    const safeQuery = toSafeQuery(q);
-
-    // 컴퓨터 카테고리를 먼저 보고, 없으면 전체 카테고리에서 찾는다.
-    for (const category of ["computer", undefined]) {
-      try {
-        const hits = (await fetchPixabayHits(safeQuery, category)).filter(
-          (hit) => isRelevantWorkPhoto(hit.tags)
-        );
-        // 가로형 구도 우선 정렬
-        const sorted = [...hits].sort((a, b) => {
-          const aWide = a.imageWidth >= a.imageHeight ? 1 : 0;
-          const bWide = b.imageWidth >= b.imageHeight ? 1 : 0;
-          return bWide - aWide;
-        });
-
-        for (const hit of sorted) {
-          const candidateUrl = hit.largeImageURL || hit.webformatURL;
-          if (!candidateUrl) continue;
-          if (usedIds.has(hit.id) || usedUrls.has(candidateUrl)) continue;
-          usedIds.add(hit.id);
-          usedUrls.add(candidateUrl);
-          return hit;
-        }
-      } catch (err) {
-        console.warn(
-          `[pixabay] "${safeQuery}" 검색 실패:`,
-          err instanceof Error ? err.message : err
-        );
-      }
-    }
-  }
-
-  return null;
+  return parseJsonResponse(rawText);
 }
 
 async function ensureStorageBucket(supabase: SupabaseClient): Promise<boolean> {
@@ -524,58 +318,30 @@ async function ensureStorageBucket(supabase: SupabaseClient): Promise<boolean> {
   }
 }
 
-async function uploadImageToSupabaseOrFallback(
+async function makeFigure(
   supabase: SupabaseClient | null,
-  bucketReady: boolean,
-  hit: PixabayHit,
-  placement: ImagePlacement
-): Promise<string> {
-  const sourceUrl = hit.largeImageURL || hit.webformatURL;
-  if (!supabase || !bucketReady) {
-    return sourceUrl;
+  article: GeneratedArticle,
+  fileName: string,
+  upload: boolean
+): Promise<string | null> {
+  const spec = pickFigure(article.figure, article.title, article.content);
+  if (!spec) {
+    console.warn("[figure] 그림 없이 발행합니다.");
+    return null;
   }
-
+  const outFile = path.join(os.tmpdir(), `${fileName}.png`);
   try {
-    const imgRes = await fetch(sourceUrl);
-    if (!imgRes.ok) {
-      return sourceUrl;
-    }
-
-    const contentType = imgRes.headers.get("content-type") || "image/jpeg";
-    const ext = contentType.includes("png")
-      ? "png"
-      : contentType.includes("webp")
-        ? "webp"
-        : "jpg";
-    const arrayBuffer = await imgRes.arrayBuffer();
-    const filePath = `auto-posts/${Date.now()}-${placement}-${hit.id}.${ext}`;
-
-    const { error: uploadError } = await supabase.storage
+    renderFigure(spec, "picklenote", outFile);
+    if (!upload || !supabase) return outFile;
+    const filePath = `figures/picklenote/${fileName}.png`;
+    const { error } = await supabase.storage
       .from(STORAGE_BUCKET)
-      .upload(filePath, Buffer.from(arrayBuffer), {
-        contentType,
-        upsert: true,
-      });
-
-    if (uploadError) {
-      console.warn(
-        `[storage] ${placement} 업로드 실패, Pixabay URL로 폴백:`,
-        uploadError.message
-      );
-      return sourceUrl;
-    }
-
-    const { data: publicData } = supabase.storage
-      .from(STORAGE_BUCKET)
-      .getPublicUrl(filePath);
-
-    return publicData.publicUrl || sourceUrl;
+      .upload(filePath, fs.readFileSync(outFile), { contentType: "image/png", upsert: true });
+    if (error) throw error;
+    return supabase.storage.from(STORAGE_BUCKET).getPublicUrl(filePath).data.publicUrl;
   } catch (err) {
-    console.warn(
-      `[storage] ${placement} 업로드 예외, Pixabay URL로 폴백:`,
-      err instanceof Error ? err.message : err
-    );
-    return sourceUrl;
+    console.warn("[figure] 그림을 만들지 못해 그림 없이 발행합니다:", err instanceof Error ? err.message : err);
+    return null;
   }
 }
 
@@ -648,11 +414,11 @@ async function main() {
     `[auto-post] 선택된 키워드 (#${target.id}): [${target.category} -> ${categorySlug}] ${target.keyword}`
   );
 
-  // 1. EXAONE으로 SEO/애드센스 최적화 글 + imagePlan(1장) 생성
+  // 1. EXAONE으로 SEO/애드센스 최적화 글 + 그림 구성 생성
   console.log("[auto-post] EXAONE API로 블로그 글 생성 중...");
   const article = await generateArticleWithExaone(target);
   console.log(
-    `[auto-post] 글 생성 완료 — 제목(${article.title.length}자), 요약(${article.metaDescription.length}자), 순수본문(${article.content.length}자), 사진계획(${article.imagePlan.length}장)`
+    `[auto-post] 글 생성 완료 — 제목(${article.title.length}자), 요약(${article.metaDescription.length}자), 순수본문(${article.content.length}자)`
   );
 
   // 2. Supabase 클라이언트 준비 (서비스 롤 키 우선, URL origin 정규화)
@@ -685,39 +451,16 @@ async function main() {
     );
   }
 
-  // 3. Pixabay 대표 이미지 1장 확보 + Supabase Storage 업로드
-  //    글과 어울리는 사진이 없으면 엉뚱한 사진을 넣지 않고 사진 없이 발행한다.
-  const usedIds = new Set<number>();
-  const usedUrls = new Set<string>();
-  const resolvedImages: ResolvedImage[] = [];
-
-  for (let i = 0; i < article.imagePlan.length; i++) {
-    const plan = article.imagePlan[i];
-    const hit = await pickUniquePixabayImage(plan.query, usedIds, usedUrls, i);
-    if (!hit) {
-      console.warn(
-        `[pixabay] ${plan.placement} ("${plan.query}") 조건에 맞는 사진을 찾지 못해 사진 없이 발행합니다.`
-      );
-      continue;
-    }
-
-    const finalUrl = isDryRun
-      ? hit.largeImageURL || hit.webformatURL
-      : await uploadImageToSupabaseOrFallback(
-          supabase,
-          bucketReady,
-          hit,
-          plan.placement
-        );
-
-    resolvedImages.push({
-      placement: plan.placement,
-      url: finalUrl,
-      alt: neutralAlt(plan.alt, article.title),
-    });
-  }
-
-  console.log(`[auto-post] Pixabay 이미지 확보 완료: 총 ${resolvedImages.length}장`);
+  // 3. 글 내용을 설명하는 그림 1장을 그려서 Supabase Storage에 올린다.
+  const figureUrl = await makeFigure(
+    supabase,
+    article,
+    `${Date.now()}-${target.id}`,
+    !isDryRun && bucketReady
+  );
+  const resolvedImages: ResolvedImage[] = figureUrl
+    ? [{ url: figureUrl, alt: `${article.title} 핵심 내용을 정리한 그림` }]
+    : [];
 
   // 같은 사진을 대표 썸네일 컬럼에도 함께 저장
   const thumbnailUrl = resolvedImages[0]?.url ?? null;
